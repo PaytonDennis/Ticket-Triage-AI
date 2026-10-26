@@ -8,13 +8,23 @@ tool calls, searches a support knowledge base, and drafts replies with citations
 human agent to approve.
 
 ## Planned features
-- [ ] Chat loop with conversation history and system prompt
+- [x] Chat loop with conversation history and system prompt
 - [ ] `POST /triage` API with validated structured output
 - [ ] Tool calling for account and order lookups
 - [ ] Knowledge base search (RAG) with cited answers
 - [ ] Human approval workflow for drafted replies
 - [ ] Automated evals measuring triage accuracy, latency, and cost
 - [ ] Docker + live deployment
+
+## Run the Stage 1 chat loop
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env          # macOS/Linux: cp .env.example .env
+# edit .env and set ANTHROPIC_API_KEY
+python chat.py
+```
 
 ## Tech stack
 Python · FastAPI · Pydantic · Anthropic Claude API · SQLite · ChromaDB · pytest · Docker
