@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    globals: true,
+    clearMocks: true, // reset mock call history between tests
     setupFiles: ['./src/setupTests.ts'],
   },
 })
