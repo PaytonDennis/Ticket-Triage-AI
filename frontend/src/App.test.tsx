@@ -61,3 +61,25 @@ describe('App ticket details', () => {
     expect(api.listTickets).toHaveBeenCalledTimes(2) // initial load + reload after the change
   })
 })
+
+describe('App create ticket', () => {
+  it('creates a ticket and shows its AI triage', async () => {
+    vi.mocked(api.listTickets).mockResolvedValue([])
+    vi.mocked(api.createTicket).mockResolvedValue(
+      makeTicket({ id: 9, title: 'Cuff will not inflate', triageReason: 'Device cannot take readings.' }),
+    )
+    render(<App />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'New ticket' }))
+    await userEvent.type(screen.getByLabelText('Title'), 'Cuff will not inflate')
+    await userEvent.type(screen.getByLabelText('Description'), 'Blood pressure cuff stays flat.')
+    await userEvent.click(screen.getByRole('button', { name: 'Create ticket' }))
+
+    expect(api.createTicket).toHaveBeenCalledWith({
+      title: 'Cuff will not inflate',
+      description: 'Blood pressure cuff stays flat.',
+    })
+    expect(await screen.findByRole('heading', { name: 'Cuff will not inflate' })).toBeInTheDocument()
+    expect(screen.getByText('Device cannot take readings.')).toBeInTheDocument()
+  })
+})

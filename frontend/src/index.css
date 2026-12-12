@@ -173,3 +173,32 @@ button.primary:disabled {
 .ticket-detail select {
   max-width: 220px;
 }
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.create-form h2 {
+  margin: 0;
+}
+
+.create-form p {
+  margin: 0;
+}
+
+.create-form__actions {
+  display: flex;
+  gap: 8px;
+}
+
+button.secondary {
+  font: inherit;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
