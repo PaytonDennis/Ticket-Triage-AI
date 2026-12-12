@@ -83,12 +83,19 @@ public class ClaudeTriageClient implements TriageClient {
 
         StructuredMessageCreateParams<ModelOutput> params = buildParams(title, description);
 
+        long started = System.nanoTime();
         StructuredMessage<ModelOutput> response;
         try {
             response = client.messages().create(params);
         } catch (AnthropicException e) {
             throw new TriageException("Claude API call failed: " + e.getMessage(), e);
         }
+        // One line per call, so cost and latency are visible in CloudWatch Logs.
+        log.info("Triage call: model={} latencyMs={} inputTokens={} outputTokens={}",
+                model,
+                (System.nanoTime() - started) / 1_000_000,
+                response.usage().inputTokens(),
+                response.usage().outputTokens());
 
         Optional<StopReason> stopReason = response.stopReason();
         if (stopReason.isPresent() && !StopReason.END_TURN.equals(stopReason.get())) {
