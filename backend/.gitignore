@@ -2,3 +2,5 @@ target/
 .aws-sam/
 samconfig.toml
 *.log
+# Deploy secrets (see deploy.env.example). Never commit.
+deploy.env

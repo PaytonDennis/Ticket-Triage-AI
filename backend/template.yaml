@@ -24,6 +24,15 @@ Parameters:
     Default: http://localhost:5173
 
 Resources:
+  TicketApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      # Coarse, free backstop against request floods (all clients combined). Per-IP limits on
+      # ticket creation are enforced by the app itself (TicketCreationRateLimiter).
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
   BackendFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -48,15 +57,17 @@ Resources:
           ANTHROPIC_API_KEY: !Ref AnthropicApiKey
           ANTHROPIC_MODEL: !Ref AnthropicModel
           ANTHROPIC_TIMEOUT_SECONDS: '12'
+          TICKETS_PER_HOUR_PER_IP: '5'
           CORS_ALLOWED_ORIGINS: !Ref CorsAllowedOrigins
       Events:
         Api:
           Type: HttpApi
           Properties:
+            ApiId: !Ref TicketApi
             PayloadFormatVersion: '1.0'
             TimeoutInMillis: 29000
 
 Outputs:
   ApiUrl:
     Description: Base URL of the backend (try <ApiUrl>/api/health)
-    Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+    Value: !Sub 'https://${TicketApi}.execute-api.${AWS::Region}.amazonaws.com'
