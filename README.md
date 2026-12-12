@@ -14,6 +14,10 @@ ticket is created, an LLM (Claude) reads it and assigns a **category**, a **prio
   is parsed straight into typed enums (`BILLING`, `DEVICE_MALFUNCTION`, … / `LOW`…`URGENT`).
   If the AI call fails for any reason (no key, timeout, API error, bad output), the ticket is
   still created as **Uncategorized / Medium**.
+- **Abuse and cost protection for the paid AI call:** ticket creation is limited to 5 per client IP
+  per hour (`429` + `Retry-After`), descriptions are capped at 2,000 characters, API Gateway
+  throttles all traffic, and triage uses the cheapest Claude model (`claude-haiku-5-5`) at low
+  effort. Every AI call logs its token usage.
 - **Full CRUD REST API** with Bean Validation and a global exception handler that returns
   RFC 7807 problem-detail JSON (`400` with per-field errors, `404`, generic `500`).
 - **React + TypeScript UI:** ticket list filtered by status and priority, a detail view with the
@@ -39,7 +43,7 @@ Details, request flow, and the reasoning behind each choice: [ARCHITECTURE.md](A
 |---|---|---|
 | `GET` | `/api/tickets?status=&priority=` | List tickets, newest first; both filters optional |
 | `GET` | `/api/tickets/{id}` | One ticket |
-| `POST` | `/api/tickets` | Create `{title, description}`; AI assigns category and priority |
+| `POST` | `/api/tickets` | Create `{title, description}`; AI assigns category and priority. Max 5 per IP per hour |
 | `PUT` | `/api/tickets/{id}` | Full update (lets an agent override the AI's triage) |
 | `PATCH` | `/api/tickets/{id}/status` | Change status `{status}` |
 | `DELETE` | `/api/tickets/{id}` | Delete |
@@ -87,13 +91,14 @@ All configuration comes from environment variables; nothing secret lives in the 
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Model used for triage (e.g. `claude-sonnet-5-5`) |
 | `ANTHROPIC_TIMEOUT_SECONDS` | `15` | Per-request timeout for the AI call |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated frontend origins |
+| `TICKETS_PER_HOUR_PER_IP` | `5` | Ticket creations (AI calls) allowed per client IP per hour |
 | `VITE_API_URL` (frontend) | `http://localhost:8080` | Backend base URL |
 
 ## Tests
 
 ```bash
-cd backend && ./mvnw test     # 25 tests: JUnit 5 + Mockito, H2 in-memory DB
-cd frontend && npm test       # 16 tests: Vitest + React Testing Library
+cd backend && ./mvnw test     # 31 tests: JUnit 5 + Mockito, H2 in-memory DB
+cd frontend && npm test       # 17 tests: Vitest + React Testing Library
 ```
 
 - **Service layer** (`TicketServiceTest`): Mockito mocks the repository *and* the AI client,
@@ -101,8 +106,10 @@ cd frontend && npm test       # 16 tests: Vitest + React Testing Library
 - **HTTP contract** (`TicketControllerTest`): `@WebMvcTest` checks status codes, validation
   errors, and problem-detail bodies.
 - **Persistence** (`TicketRepositoryTest`): runs the real Flyway migration on H2.
-- **Full stack** (`TicketTriageApplicationTest`): create a ticket end-to-end with no API key and
-  check the fallback is applied.
+- **Rate limiting** (`TicketCreationRateLimiterTest`): limit, per-IP separation, sliding window,
+  and IP hashing, on H2 with a controllable clock.
+- **Full stack** (`TicketTriageApplicationTest`): create tickets end-to-end with no API key, check
+  the fallback is applied, and check the per-IP limit returns `429`.
 - **Frontend:** `TicketCard`, `TicketFilters`, `TicketDetail`, `CreateTicketForm`, and `App`
   (with the API module mocked).
 
@@ -119,20 +126,20 @@ Same pattern as my [Fallout-Terminal](https://github.com/PaytonDennis/Fallout-Te
 **Backend → AWS Lambda (SAM).** Requires the AWS CLI and SAM CLI.
 ```bash
 cd backend
-./mvnw clean package -Plambda -DskipTests    # builds target/backend-lambda.zip
-sam deploy --guided                          # first time; prompts for parameters
-sam deploy                                   # later deploys
+cp deploy.env.example deploy.env   # fill in Neon + Anthropic values (gitignored)
+./deploy.sh                        # builds target/backend-lambda.zip and runs sam deploy
 ```
-`--guided` asks for `DbUrl`, `DbUsername`, `DbPassword`, `AnthropicApiKey`, `AnthropicModel`, and
-`CorsAllowedOrigins` (your Vercel URL). Secrets are `NoEcho` parameters and `samconfig.toml` is
-gitignored. The stack outputs `ApiUrl`; check `<ApiUrl>/api/health`.
+`deploy.sh` passes the secrets as `NoEcho` CloudFormation parameters straight from `deploy.env`.
+It never uses `sam deploy --guided`, so no secret is ever written to `samconfig.toml`. Defaults:
+profile `default`, region `us-east-2`, stack `ticket-triage-ai` (override with `AWS_PROFILE`,
+`AWS_REGION`, `STACK_NAME`). The stack outputs `ApiUrl`; check `<ApiUrl>/api/health`.
 
 **Database → Neon.** Create a project and use its *pooled* connection string as
 `jdbc:postgresql://<host>-pooler.<region>.aws.neon.tech/<db>?sslmode=require`.
 
 **Frontend → Vercel.** Import the repo, set **Root Directory** to `frontend`, and add the
-environment variable `VITE_API_URL=<ApiUrl>`. Then add the Vercel URL to `CorsAllowedOrigins`
-and redeploy the backend.
+environment variable `VITE_API_URL=<ApiUrl>`. Then set `CORS_ALLOWED_ORIGINS` in `deploy.env` to the
+Vercel URL and run `./deploy.sh` again.
 
 ## Repository layout
 

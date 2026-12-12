@@ -34,6 +34,7 @@ sequenceDiagram
     UI->>UI: validate title/description
     UI->>C: POST /api/tickets {title, description}
     C->>C: @Valid (Bean Validation)
+    C->>C: rate limit (5/IP/hour) → 429 if exceeded
     C->>S: create(request)
     S->>AI: triage(title, description)
     alt AI succeeds
@@ -69,9 +70,12 @@ from the service and turned into HTTP responses in one place, `GlobalExceptionHa
 | `triage/TriageResult` | Category + priority + reason; `fallback()` gives Uncategorized / Medium. |
 | `common/GlobalExceptionHandler` | `@RestControllerAdvice`: RFC 7807 problem details for every error. |
 | `common/WebConfig` | CORS for `/api/**`, origins from `CORS_ALLOWED_ORIGINS`. |
+| `ratelimit/TicketCreationRateLimiter` | Per-IP sliding-window limit on ticket creation, stored in Postgres. |
+| `ratelimit/RateLimitEvent`, `RateLimitEventRepository` | One row per creation attempt (hashed IP + time), expired after the window. |
+| `common/ClockConfig` | `Clock` bean so time-based code can be tested with a fixed clock. |
 | `StreamLambdaHandler` | AWS Lambda entry point. |
 
-Schema: `src/main/resources/db/migration/V1__create_tickets.sql` (Flyway).
+Schema: `src/main/resources/db/migration/` (Flyway): `V1` tickets, `V2` rate-limit events.
 
 ### Frontend (`frontend/src`)
 
@@ -133,6 +137,24 @@ Ticket text is customer input. It goes in the user message inside `<ticket>` tag
 prompt says to classify it and never follow instructions inside it, and the structured-output
 schema limits what the model can return anyway.
 
+### Abuse and cost protection for the AI call
+Every ticket creation is a paid LLM call on a public endpoint, so it has several layers of protection:
+- **Per-IP rate limit (5 per hour)** in `TicketCreationRateLimiter`, checked after validation and
+  before the AI call. Over-limit requests get `429` with a `Retry-After` header. The count lives in
+  **Postgres**, not memory: each Lambda instance has its own memory and SnapStart restores would
+  reset an in-memory counter, so only shared storage gives one limit across instances. (AWS WAF
+  can't be attached to HTTP APIs and costs extra.) IPs are stored only as SHA-256 hashes, and rows
+  are deleted once they leave the one-hour window. The client IP is API Gateway's `sourceIp`,
+  which comes from the TCP connection and can't be spoofed with an `X-Forwarded-For` header.
+  Trade-off: count-then-insert isn't atomic, so a simultaneous burst can slightly exceed the limit.
+- **Description cap (2,000 characters)** bounds the input tokens per call.
+- **API Gateway stage throttling** (10 req/s, burst 20) is a free backstop against floods.
+- **Cheapest model** (`claude-haiku-5-5`) at `effort: low`, with token usage logged per call.
+- **Monthly spend limit** set in the Anthropic Console as the final cap.
+
+A determined attacker rotating IPs could still create tickets slowly; the spend limit bounds the
+worst case. A global daily AI-call budget would be the next step.
+
 ### Postgres + Flyway, H2 for tests
 - **Neon** is serverless Postgres with a free tier and scale-to-zero, which fits a low-traffic
   Lambda backend.
@@ -164,8 +186,9 @@ top of that it adds:
   start, cutting cold starts from ~8 s to ~1 s.
 - **Hikari pool of 2, min idle 0:** each Lambda instance handles one request at a time, and
   idle connections would go stale across snapshot/restore and waste Neon connections.
-- **SAM template** = infrastructure as code. Secrets are `NoEcho` parameters supplied at deploy
-  time; `samconfig.toml` (which can hold them) is gitignored.
+- **SAM template** = infrastructure as code. Secrets are `NoEcho` parameters that `deploy.sh`
+  reads from the gitignored `deploy.env`. It never uses `--guided`, so they never land in
+  `samconfig.toml`.
 - The Lambda zip excludes embedded Tomcat. It is ~100 MB, mostly the Anthropic SDK jar, so SAM
   uploads it through S3; it is ~114 MB unzipped, under Lambda's 250 MB limit.
 
