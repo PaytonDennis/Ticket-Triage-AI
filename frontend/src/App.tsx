@@ -1,27 +1,59 @@
-import TicketCard from './components/TicketCard.tsx'
+import { useEffect, useState } from 'react'
+import { listTickets } from './api.ts'
+import TicketFilters from './components/TicketFilters.tsx'
+import TicketList from './components/TicketList.tsx'
+import type { Ticket, TicketFilters as Filters } from './types.ts'
 
-// The top-level component. For now it renders two hard-coded (fictional) tickets
-// to show that one component can display different data through props.
+const NO_FILTERS: Filters = { status: '', priority: '' }
+
 function App() {
+  const [tickets, setTickets] = useState<Ticket[]>([])
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Reload whenever the filters change. `ignore` drops responses that arrive after a newer request.
+  useEffect(() => {
+    let ignore = false
+    listTickets(filters)
+      .then((result) => {
+        if (!ignore) {
+          setTickets(result)
+          setError(null)
+        }
+      })
+      .catch((e: Error) => {
+        if (!ignore) setError(e.message)
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [filters])
+
+  function changeFilters(next: Filters) {
+    setLoading(true)
+    setFilters(next)
+  }
+
   return (
     <main className="app">
-      <h1>Ticket Triage</h1>
+      <header className="app__header">
+        <h1>Ticket Triage</h1>
+      </header>
 
-      <TicketCard
-        ticketId="T-1001"
-        subject="Glucose meter shows error E3"
-        category="device_malfunction"
-        priority="high"
-        summary="Customer's meter shows error E3 on every test strip since this morning."
-      />
-
-      <TicketCard
-        ticketId="T-1002"
-        subject="Charged twice for my subscription"
-        category="billing"
-        priority="medium"
-        summary="Customer sees two identical charges for the October test strip plan."
-      />
+      <section className="app__list" aria-label="Tickets">
+        <TicketFilters filters={filters} onChange={changeFilters} />
+        {error && <p role="alert" className="error">{error}</p>}
+        {loading ? (
+          <p className="muted">Loading tickets…</p>
+        ) : (
+          <TicketList tickets={tickets} selectedId={selectedId} onSelect={setSelectedId} />
+        )}
+      </section>
     </main>
   )
 }

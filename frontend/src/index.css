@@ -1,4 +1,4 @@
-/* Global styles: page background, font, and light/dark colors. */
+/* Global styles: page background, font, light/dark colors, and page layout. */
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -9,6 +9,8 @@
   --text: #1f2328;
   --text-muted: #59636e;
   --border: #d1d9e0;
+  --accent: #0969da;
+  --danger: #cf222e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -18,6 +20,8 @@
     --text: #e6edf3;
     --text-muted: #9198a1;
     --border: #30363d;
+    --accent: #4493f8;
+    --danger: #f85149;
   }
 }
 
@@ -28,7 +32,113 @@ body {
 }
 
 .app {
-  max-width: 640px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 32px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-areas:
+    "header header"
+    "list   panel";
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "header"
+      "panel"
+      "list";
+  }
+}
+
+.app__header {
+  grid-area: header;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.app__header h1 {
+  margin: 0;
+}
+
+.app__list {
+  grid-area: list;
+}
+
+.app__panel {
+  grid-area: panel;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.app__panel h2 {
+  margin-top: 0;
+}
+
+.ticket-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.filters {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  font-weight: normal;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--page-bg);
+  color: var(--text);
+}
+
+button.primary {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+button.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.8125rem;
+  font-weight: normal;
 }

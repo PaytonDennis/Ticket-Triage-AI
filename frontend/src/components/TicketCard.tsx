@@ -1,37 +1,38 @@
-import { useState } from "react";
+import { formatLabel } from '../format.ts'
+import type { Ticket } from '../types.ts'
+import './TicketCard.css'
 
-type Ticket = { id: number; subject: string };
-
-function TicketCard() {
-  const [subject, setSubject] = useState("");
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-
-  function add() {
-    if (subject.trim() === "") return;
-    setTickets([...tickets, { id: Date.now(), subject }]);
-    setSubject("");
-  }
-
-  function remove(id: number) {
-    setTickets(tickets.filter((t) => t.id !== id));
-  }
-
-  return (
-    <div>
-      <h1>New Ticket</h1>
-      <input value={subject} onChange={(e) => setSubject(e.target.value)} />
-      <button onClick={add}>submit</button>
-
-      <ul>
-        {tickets.map((t) => (
-          <li key={t.id}>
-            {t.subject}
-            <button onClick={() => remove(t.id)}>close</button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+type TicketCardProps = {
+  ticket: Ticket
+  selected?: boolean
+  onSelect?: (id: number) => void
 }
 
-export default TicketCard;
+/** One ticket in the list. The whole card is a button so it works with keyboard and screen readers. */
+function TicketCard({ ticket, selected = false, onSelect }: TicketCardProps) {
+  const className = selected ? 'ticket-card ticket-card--selected' : 'ticket-card'
+
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-pressed={selected}
+      onClick={() => onSelect?.(ticket.id)}
+    >
+      <span className="ticket-card__header">
+        <span className="ticket-card__id">#{ticket.id}</span>
+        <span className="ticket-card__badges">
+          <span className="status-badge">{formatLabel(ticket.status)}</span>
+          <span className={`priority-badge priority-badge--${ticket.priority.toLowerCase()}`}>
+            {formatLabel(ticket.priority)}
+          </span>
+        </span>
+      </span>
+      <span className="ticket-card__subject">{ticket.title}</span>
+      <span className="ticket-card__category">{formatLabel(ticket.category)}</span>
+      {ticket.triageReason && <span className="ticket-card__summary">{ticket.triageReason}</span>}
+    </button>
+  )
+}
+
+export default TicketCard
