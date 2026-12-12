@@ -7,6 +7,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.tickettriage.triage.TriageClient;
+import com.tickettriage.triage.TriageException;
+import com.tickettriage.triage.TriageResult;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,14 +17,55 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+/** Service-layer unit tests. The repository and the AI client are both mocked. */
 @ExtendWith(MockitoExtension.class)
 class TicketServiceTest {
 
     @Mock
     private TicketRepository repository;
 
+    @Mock
+    private TriageClient triageClient;
+
     @InjectMocks
     private TicketService service;
+
+    @Test
+    void createAppliesAiTriage() {
+        when(triageClient.triage("Meter shows E3", "Every strip fails"))
+                .thenReturn(new TriageResult(Category.DEVICE_MALFUNCTION, Priority.HIGH, "Device unusable."));
+        when(repository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));
+
+        Ticket created = service.create(new CreateTicketRequest(" Meter shows E3 ", "Every strip fails"));
+
+        assertThat(created.getTitle()).isEqualTo("Meter shows E3");
+        assertThat(created.getCategory()).isEqualTo(Category.DEVICE_MALFUNCTION);
+        assertThat(created.getPriority()).isEqualTo(Priority.HIGH);
+        assertThat(created.getTriageReason()).isEqualTo("Device unusable.");
+        assertThat(created.getStatus()).isEqualTo(Status.OPEN);
+    }
+
+    @Test
+    void createFallsBackWhenAiFails() {
+        when(triageClient.triage(any(), any())).thenThrow(new TriageException("timeout"));
+        when(repository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));
+
+        Ticket created = service.create(new CreateTicketRequest("Title", "Body"));
+
+        assertThat(created.getCategory()).isEqualTo(Category.UNCATEGORIZED);
+        assertThat(created.getPriority()).isEqualTo(Priority.MEDIUM);
+        assertThat(created.getTriageReason()).isEqualTo(TriageResult.FALLBACK_REASON);
+    }
+
+    @Test
+    void createFallsBackOnUnexpectedAiError() {
+        when(triageClient.triage(any(), any())).thenThrow(new IllegalStateException("bug in client"));
+        when(repository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));
+
+        Ticket created = service.create(new CreateTicketRequest("Title", "Body"));
+
+        assertThat(created.getCategory()).isEqualTo(Category.UNCATEGORIZED);
+    }
 
     @Test
     void getThrowsWhenTicketDoesNotExist() {
