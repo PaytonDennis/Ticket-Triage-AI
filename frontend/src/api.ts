@@ -52,10 +52,6 @@ export function listTickets(filters: TicketFilters): Promise<Ticket[]> {
   return request<Ticket[]>(`/api/tickets${query ? `?${query}` : ''}`)
 }
 
-export function getTicket(id: number): Promise<Ticket> {
-  return request<Ticket>(`/api/tickets/${id}`)
-}
-
 export function createTicket(ticket: NewTicket): Promise<Ticket> {
   return request<Ticket>('/api/tickets', { method: 'POST', body: JSON.stringify(ticket) })
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from './api.ts'
@@ -39,5 +39,25 @@ describe('App', () => {
     render(<App />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to fetch')
+  })
+})
+
+describe('App ticket details', () => {
+  beforeEach(() => {
+    vi.mocked(api.listTickets).mockResolvedValue([makeTicket({ id: 1, title: 'Charged twice' })])
+  })
+
+  it('opens a ticket and updates its status', async () => {
+    vi.mocked(api.updateTicketStatus).mockResolvedValue(
+      makeTicket({ id: 1, title: 'Charged twice', status: 'RESOLVED' }),
+    )
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Charged twice/ }))
+    const details = screen.getByRole('region', { name: 'Ticket details' })
+    await userEvent.selectOptions(within(details).getByLabelText('Status'), 'RESOLVED')
+
+    expect(api.updateTicketStatus).toHaveBeenCalledWith(1, 'RESOLVED')
+    expect(api.listTickets).toHaveBeenCalledTimes(2) // initial load + reload after the change
   })
 })

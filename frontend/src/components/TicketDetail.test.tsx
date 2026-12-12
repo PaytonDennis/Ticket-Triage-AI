@@ -1,0 +1,33 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { makeTicket } from '../testData.ts'
+import TicketDetail from './TicketDetail.tsx'
+
+describe('TicketDetail', () => {
+  it('shows the description and the AI triage', () => {
+    render(<TicketDetail ticket={makeTicket()} onStatusChange={vi.fn()} />)
+
+    expect(screen.getByRole('heading', { name: 'Glucose meter shows error E3' })).toBeInTheDocument()
+    expect(screen.getByText('Every test strip fails with E3 since this morning.')).toBeInTheDocument()
+    expect(screen.getByText('Customer cannot use their device.')).toBeInTheDocument()
+  })
+
+  it('calls onStatusChange with the new status', async () => {
+    const onStatusChange = vi.fn().mockResolvedValue(undefined)
+    render(<TicketDetail ticket={makeTicket({ id: 7 })} onStatusChange={onStatusChange} />)
+
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'IN_PROGRESS')
+
+    expect(onStatusChange).toHaveBeenCalledWith(7, 'IN_PROGRESS')
+  })
+
+  it('shows an error when the update fails', async () => {
+    const onStatusChange = vi.fn().mockRejectedValue(new Error('Ticket 7 not found'))
+    render(<TicketDetail ticket={makeTicket({ id: 7 })} onStatusChange={onStatusChange} />)
+
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'CLOSED')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ticket 7 not found')
+  })
+})

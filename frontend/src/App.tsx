@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
-import { listTickets } from './api.ts'
+import { listTickets, updateTicketStatus } from './api.ts'
+import TicketDetail from './components/TicketDetail.tsx'
 import TicketFilters from './components/TicketFilters.tsx'
 import TicketList from './components/TicketList.tsx'
-import type { Ticket, TicketFilters as Filters } from './types.ts'
+import type { Status, Ticket, TicketFilters as Filters } from './types.ts'
 
 const NO_FILTERS: Filters = { status: '', priority: '' }
 
 function App() {
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [selected, setSelected] = useState<Ticket | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Bumped after a change so the list is re-fetched (a ticket may no longer match the filters).
+  const [reloadKey, setReloadKey] = useState(0)
 
   // Reload whenever the filters change. `ignore` drops responses that arrive after a newer request.
   useEffect(() => {
@@ -32,11 +35,21 @@ function App() {
     return () => {
       ignore = true
     }
-  }, [filters])
+  }, [filters, reloadKey])
 
   function changeFilters(next: Filters) {
     setLoading(true)
     setFilters(next)
+  }
+
+  function selectTicket(id: number) {
+    setSelected(tickets.find((ticket) => ticket.id === id) ?? null)
+  }
+
+  async function changeStatus(id: number, status: Status) {
+    const updated = await updateTicketStatus(id, status)
+    setSelected(updated)
+    setReloadKey((key) => key + 1)
   }
 
   return (
@@ -51,7 +64,15 @@ function App() {
         {loading ? (
           <p className="muted">Loading tickets…</p>
         ) : (
-          <TicketList tickets={tickets} selectedId={selectedId} onSelect={setSelectedId} />
+          <TicketList tickets={tickets} selectedId={selected?.id ?? null} onSelect={selectTicket} />
+        )}
+      </section>
+
+      <section className="app__panel" aria-label="Ticket details">
+        {selected ? (
+          <TicketDetail key={selected.id} ticket={selected} onStatusChange={changeStatus} />
+        ) : (
+          <p className="muted">Select a ticket to see its details.</p>
         )}
       </section>
     </main>
