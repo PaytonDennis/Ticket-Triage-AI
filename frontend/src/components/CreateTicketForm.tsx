@@ -50,28 +50,34 @@ function CreateTicketForm({ onCreate, onCancel }: CreateTicketFormProps) {
     <form className="create-form" onSubmit={handleSubmit} noValidate>
       <h2>New ticket</h2>
 
-      <label>
-        Title
+      {/* Labels use htmlFor (not wrapping) so the counter and errors aren't part of the field's name. */}
+      <div className="field">
+        <label htmlFor="ticket-title">Title</label>
         <input
+          id="ticket-title"
           value={title}
           maxLength={TITLE_MAX}
           onChange={(e) => setTitle(e.target.value)}
           aria-invalid={fieldErrors.title ? true : undefined}
         />
         {fieldErrors.title && <span className="field-error">{fieldErrors.title}</span>}
-      </label>
+      </div>
 
-      <label>
-        Description
+      <div className="field">
+        <label htmlFor="ticket-description">Description</label>
         <textarea
+          id="ticket-description"
           rows={6}
           value={description}
           maxLength={DESCRIPTION_MAX}
           onChange={(e) => setDescription(e.target.value)}
           aria-invalid={fieldErrors.description ? true : undefined}
         />
+        <span className="char-count">
+          {description.length} / {DESCRIPTION_MAX}
+        </span>
         {fieldErrors.description && <span className="field-error">{fieldErrors.description}</span>}
-      </label>
+      </div>
 
       <p className="muted">AI assigns the category and priority when you submit.</p>
       {submitError && <p role="alert" className="error">{submitError}</p>}

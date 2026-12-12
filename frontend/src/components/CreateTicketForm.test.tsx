@@ -39,3 +39,14 @@ describe('CreateTicketForm', () => {
     expect(screen.getByLabelText('Title')).toHaveValue('Login broken')
   })
 })
+
+describe('CreateTicketForm description limit', () => {
+  it('shows a live character count against the limit', async () => {
+    render(<CreateTicketForm onCreate={vi.fn()} />)
+
+    await userEvent.type(screen.getByLabelText('Description'), 'Hello')
+
+    expect(screen.getByText('5 / 2000')).toBeInTheDocument()
+    expect(screen.getByLabelText('Description')).toHaveAttribute('maxLength', '2000')
+  })
+})

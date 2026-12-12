@@ -52,6 +52,17 @@ class TicketControllerTest {
     }
 
     @Test
+    void descriptionOverLimitReturns400() throws Exception {
+        String tooLong = "x".repeat(Ticket.DESCRIPTION_MAX + 1);
+
+        mvc.perform(post("/api/tickets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"T\",\"description\":\"" + tooLong + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.description").exists());
+    }
+
+    @Test
     void malformedJsonReturns400() throws Exception {
         mvc.perform(post("/api/tickets").contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest());

@@ -16,7 +16,8 @@ import java.time.Instant;
 public class Ticket {
 
     public static final int TITLE_MAX = 200;
-    public static final int DESCRIPTION_MAX = 5000;
+    // Caps how much customer text is sent to the LLM per ticket (cost and abuse control).
+    public static final int DESCRIPTION_MAX = 2000;
     public static final int REASON_MAX = 500;
 
     @Id

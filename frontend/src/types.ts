@@ -41,4 +41,4 @@ export type TicketFilters = {
 
 // Same limits as the backend's validation.
 export const TITLE_MAX = 200
-export const DESCRIPTION_MAX = 5000
+export const DESCRIPTION_MAX = 2000

@@ -202,3 +202,16 @@ button.secondary {
   color: var(--text);
   cursor: pointer;
 }
+
+.char-count {
+  align-self: flex-end;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: normal;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
