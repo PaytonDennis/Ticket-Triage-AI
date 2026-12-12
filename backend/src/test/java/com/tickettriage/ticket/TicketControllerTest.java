@@ -2,6 +2,9 @@ package com.tickettriage.ticket;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -10,6 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.tickettriage.ratelimit.RateLimitExceededException;
+import com.tickettriage.ratelimit.TicketCreationRateLimiter;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +35,9 @@ class TicketControllerTest {
     @MockitoBean
     private TicketService service;
 
+    @MockitoBean
+    private TicketCreationRateLimiter rateLimiter;
+
     @Test
     void createReturns201WithLocationHeader() throws Exception {
         when(service.create(any())).thenReturn(ticket(7L, "Charged twice"));
@@ -40,6 +49,20 @@ class TicketControllerTest {
                 .andExpect(header().string("Location", "/api/tickets/7"))
                 .andExpect(jsonPath("$.id").value(7))
                 .andExpect(jsonPath("$.status").value("OPEN"));
+    }
+
+    @Test
+    void createOverRateLimitReturns429WithRetryAfter() throws Exception {
+        doThrow(new RateLimitExceededException(Duration.ofMinutes(30))).when(rateLimiter).checkAndRecord(any());
+
+        mvc.perform(post("/api/tickets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"T\",\"description\":\"D\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "1800"))
+                .andExpect(jsonPath("$.detail").value("Too many tickets created from your network. Try again in 30 minute(s)."));
+
+        verify(service, never()).create(any());
     }
 
     @Test

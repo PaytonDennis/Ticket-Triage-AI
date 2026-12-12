@@ -17,3 +17,5 @@ anthropic:
 app:
   cors:
     allowed-origins: http://localhost:5173
+  rate-limit:
+    tickets-per-hour: 5

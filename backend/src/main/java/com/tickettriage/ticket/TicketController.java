@@ -1,5 +1,7 @@
 package com.tickettriage.ticket;
 
+import com.tickettriage.ratelimit.TicketCreationRateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -20,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class TicketController {
 
     private final TicketService service;
+    private final TicketCreationRateLimiter rateLimiter;
 
-    public TicketController(TicketService service) {
+    public TicketController(TicketService service, TicketCreationRateLimiter rateLimiter) {
         this.service = service;
+        this.rateLimiter = rateLimiter;
     }
 
     @GetMapping
@@ -38,7 +42,11 @@ public class TicketController {
     }
 
     @PostMapping
-    public ResponseEntity<TicketResponse> create(@Valid @RequestBody CreateTicketRequest request) {
+    public ResponseEntity<TicketResponse> create(
+            @Valid @RequestBody CreateTicketRequest request, HttpServletRequest httpRequest) {
+        // Runs after validation, so malformed requests don't use up the client's quota.
+        // On Lambda, getRemoteAddr() is API Gateway's sourceIp, which the client can't spoof.
+        rateLimiter.checkAndRecord(httpRequest.getRemoteAddr());
         TicketResponse created = TicketResponse.from(service.create(request));
         return ResponseEntity.created(URI.create("/api/tickets/" + created.id())).body(created);
     }

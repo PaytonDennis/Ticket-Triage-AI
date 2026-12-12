@@ -1,5 +1,6 @@
 package com.tickettriage.common;
 
+import com.tickettriage.ratelimit.RateLimitExceededException;
 import com.tickettriage.ticket.TicketNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -34,6 +35,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Ticket not found");
         return problem;
+    }
+
+    /** 429 with a Retry-After header (seconds), the standard signal for "slow down". */
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        problem.setTitle("Rate limit exceeded");
+        long seconds = Math.max(1, ex.getRetryAfter().toSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(problem);
     }
 
     /** Validation failures: one entry per invalid field, e.g. {"title": "must not be blank"}. */
