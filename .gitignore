@@ -1,19 +1,15 @@
 # Secrets
 .env
-
-# Python
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-
-# Local data generated at runtime (SQLite DB, ChromaDB index, eval results)
-*.db
-chroma_data/
-evals/results/
+*.env.local
+deploy.env
 
 # Editors / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local leftovers from the Python prototype (safe to delete from disk)
+.venv/
+__pycache__/
+.pytest_cache/

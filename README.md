@@ -141,7 +141,7 @@ backend/    Spring Boot API (Maven), SAM template, docker-compose for local Post
 frontend/   React + TypeScript + Vite app
 ```
 
-The Python files at the repository root (`app/`, `chat.py`, `evals/`, …) are an earlier
-FastAPI prototype of this project and are not used by the current stack.
+An earlier Python/FastAPI prototype of this project is preserved at the git tag
+`python-prototype`.
 
 *All tickets and customer data in this project are fictional.*
