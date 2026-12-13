@@ -1,27 +1,93 @@
-import TicketCard from './components/TicketCard.tsx'
+import { useEffect, useState } from 'react'
+import { createTicket, listTickets, updateTicketStatus } from './api.ts'
+import CreateTicketForm from './components/CreateTicketForm.tsx'
+import TicketDetail from './components/TicketDetail.tsx'
+import TicketFilters from './components/TicketFilters.tsx'
+import TicketList from './components/TicketList.tsx'
+import type { NewTicket, Status, Ticket, TicketFilters as Filters } from './types.ts'
 
-// The top-level component. For now it renders two hard-coded (fictional) tickets
-// to show that one component can display different data through props.
+const NO_FILTERS: Filters = { status: '', priority: '' }
+
 function App() {
+  const [tickets, setTickets] = useState<Ticket[]>([])
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [selected, setSelected] = useState<Ticket | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    let ignore = false
+    listTickets(filters)
+      .then((result) => {
+        if (!ignore) {
+          setTickets(result)
+          setError(null)
+        }
+      })
+      .catch((e: Error) => {
+        if (!ignore) setError(e.message)
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [filters, reloadKey])
+
+  function changeFilters(next: Filters) {
+    setLoading(true)
+    setFilters(next)
+  }
+
+  function selectTicket(id: number) {
+    setCreating(false)
+    setSelected(tickets.find((ticket) => ticket.id === id) ?? null)
+  }
+
+  async function addTicket(ticket: NewTicket) {
+    const created = await createTicket(ticket)
+    setCreating(false)
+    setSelected(created)
+    setReloadKey((key) => key + 1)
+  }
+
+  async function changeStatus(id: number, status: Status) {
+    const updated = await updateTicketStatus(id, status)
+    setSelected(updated)
+    setReloadKey((key) => key + 1)
+  }
+
   return (
     <main className="app">
-      <h1>Ticket Triage</h1>
+      <header className="app__header">
+        <h1>Ticket Triage</h1>
+        <button type="button" className="primary" onClick={() => setCreating(true)}>
+          New ticket
+        </button>
+      </header>
 
-      <TicketCard
-        ticketId="T-1001"
-        subject="Glucose meter shows error E3"
-        category="device_malfunction"
-        priority="high"
-        summary="Customer's meter shows error E3 on every test strip since this morning."
-      />
+      <section className="app__list" aria-label="Tickets">
+        <TicketFilters filters={filters} onChange={changeFilters} />
+        {error && <p role="alert" className="error">{error}</p>}
+        {loading ? (
+          <p className="muted">Loading tickets…</p>
+        ) : (
+          <TicketList tickets={tickets} selectedId={selected?.id ?? null} onSelect={selectTicket} />
+        )}
+      </section>
 
-      <TicketCard
-        ticketId="T-1002"
-        subject="Charged twice for my subscription"
-        category="billing"
-        priority="medium"
-        summary="Customer sees two identical charges for the October test strip plan."
-      />
+      <section className="app__panel" aria-label="Ticket details">
+        {creating ? (
+          <CreateTicketForm onCreate={addTicket} onCancel={() => setCreating(false)} />
+        ) : selected ? (
+          <TicketDetail key={selected.id} ticket={selected} onStatusChange={changeStatus} />
+        ) : (
+          <p className="muted">Select a ticket to see its details, or create a new one.</p>
+        )}
+      </section>
     </main>
   )
 }

@@ -1,0 +1,67 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Ticket Triage AI backend - Spring Boot on AWS Lambda (SnapStart), Neon Postgres, Claude API
+
+Parameters:
+  DbUrl:
+    Type: String
+    Description: Neon JDBC URL, e.g. jdbc:postgresql://ep-xxx-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+  DbUsername:
+    Type: String
+  DbPassword:
+    Type: String
+    NoEcho: true
+  AnthropicApiKey:
+    Type: String
+    NoEcho: true
+  AnthropicModel:
+    Type: String
+    Default: claude-haiku-5-5
+  CorsAllowedOrigins:
+    Type: String
+    Description: Comma-separated frontend origins, e.g. https://ticket-triage-ai.vercel.app
+    Default: http://localhost:5173
+
+Resources:
+  TicketApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  BackendFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: com.tickettriage.StreamLambdaHandler::handleRequest
+      Runtime: java17
+      CodeUri: target/backend-lambda.zip
+      MemorySize: 1024
+      Timeout: 30
+      AutoPublishAlias: live
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          SPRING_DATASOURCE_URL: !Ref DbUrl
+          SPRING_DATASOURCE_USERNAME: !Ref DbUsername
+          SPRING_DATASOURCE_PASSWORD: !Ref DbPassword
+          SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '2'
+          SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: '0'
+          ANTHROPIC_API_KEY: !Ref AnthropicApiKey
+          ANTHROPIC_MODEL: !Ref AnthropicModel
+          ANTHROPIC_TIMEOUT_SECONDS: '12'
+          TICKETS_PER_HOUR_PER_IP: '5'
+          CORS_ALLOWED_ORIGINS: !Ref CorsAllowedOrigins
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TicketApi
+            PayloadFormatVersion: '1.0'
+            TimeoutInMillis: 29000
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the backend (try <ApiUrl>/api/health)
+    Value: !Sub 'https://${TicketApi}.execute-api.${AWS::Region}.amazonaws.com'
