@@ -153,18 +153,6 @@ API mocked. No test calls the real Claude API.
       Vercel URL in `CORS_ALLOWED_ORIGINS` and redeploy the backend.
 - [ ] **Add the live demo link** to this README.
 
-### Known limitations and possible next steps
-
-- **No authentication.** Anyone with the URL can read and change tickets. Next step: agent login.
-- **Triage is synchronous**, so creating a ticket waits for Claude (usually a second or two).
-  A queue would remove that wait.
-- **No pagination** on the ticket list.
-- **No way to re-run triage** on an existing ticket.
-- **No evals** measuring triage accuracy against labelled tickets.
-- **Secrets are Lambda environment variables.** AWS Secrets Manager would be stricter, at a
-  small monthly cost.
-- **The rate limit can be slightly exceeded** by a burst of simultaneous requests from one IP,
-  because the count and insert are not atomic. This is acceptable for cost control.
 
 ## Repository layout
 
@@ -172,7 +160,5 @@ API mocked. No test calls the real Claude API.
 backend/    Spring Boot API (Maven), SAM template, deploy script, docker-compose for local Postgres
 frontend/   React + TypeScript + Vite app
 ```
-
-An earlier Python/FastAPI prototype is preserved at the git tag `python-prototype`.
 
 *All tickets and customer data in this project are fictional.*
