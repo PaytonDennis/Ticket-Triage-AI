@@ -8,7 +8,6 @@ type TicketCardProps = {
   onSelect?: (id: number) => void
 }
 
-/** One ticket in the list. The whole card is a button so it works with keyboard and screen readers. */
 function TicketCard({ ticket, selected = false, onSelect }: TicketCardProps) {
   const className = selected ? 'ticket-card ticket-card--selected' : 'ticket-card'
 

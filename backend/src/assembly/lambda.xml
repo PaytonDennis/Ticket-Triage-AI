@@ -7,7 +7,6 @@
     </formats>
     <includeBaseDirectory>false</includeBaseDirectory>
     <fileSets>
-        <!-- Runtime dependencies, minus embedded Tomcat (Lambda handles HTTP). -->
         <fileSet>
             <directory>${project.build.directory}/lib</directory>
             <outputDirectory>lib</outputDirectory>
@@ -15,7 +14,6 @@
                 <exclude>tomcat-embed*</exclude>
             </excludes>
         </fileSet>
-        <!-- Compiled classes and resources at the zip root. -->
         <fileSet>
             <directory>${project.build.directory}/classes</directory>
             <outputDirectory>/</outputDirectory>

@@ -1,4 +1,3 @@
-# Tests run against in-memory H2 in Postgres compatibility mode; Flyway applies the same migrations.
 spring:
   datasource:
     url: jdbc:h2:mem:tickets;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH

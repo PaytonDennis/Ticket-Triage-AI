@@ -8,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/** One rate-limited action (a ticket creation attempt) by one client. */
 @Entity
 @Table(name = "rate_limit_events")
 public class RateLimitEvent {
@@ -24,7 +23,6 @@ public class RateLimitEvent {
     private Instant createdAt;
 
     protected RateLimitEvent() {
-        // required by JPA
     }
 
     public RateLimitEvent(String clientKey, Instant createdAt) {

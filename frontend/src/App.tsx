@@ -15,10 +15,8 @@ function App() {
   const [creating, setCreating] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // Bumped after a change so the list is re-fetched (a ticket may no longer match the filters).
   const [reloadKey, setReloadKey] = useState(0)
 
-  // Reload whenever the filters change. `ignore` drops responses that arrive after a newer request.
   useEffect(() => {
     let ignore = false
     listTickets(filters)

@@ -5,7 +5,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** Lets the React frontend (a different origin) call the API. Origins come from CORS_ALLOWED_ORIGINS. */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 

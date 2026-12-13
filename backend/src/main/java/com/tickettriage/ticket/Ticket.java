@@ -16,7 +16,6 @@ import java.time.Instant;
 public class Ticket {
 
     public static final int TITLE_MAX = 200;
-    // Caps how much customer text is sent to the LLM per ticket (cost and abuse control).
     public static final int DESCRIPTION_MAX = 2000;
     public static final int REASON_MAX = 500;
 
@@ -30,7 +29,6 @@ public class Ticket {
     @Column(nullable = false, length = DESCRIPTION_MAX)
     private String description;
 
-    // Stored as text ("BILLING") rather than ordinal (0) so reordering the enum never corrupts data.
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private Category category;
@@ -43,7 +41,6 @@ public class Ticket {
     @Column(nullable = false, length = 16)
     private Status status;
 
-    /** One-line explanation of why the category and priority were chosen. */
     @Column(name = "triage_reason", length = REASON_MAX)
     private String triageReason;
 
@@ -51,7 +48,6 @@ public class Ticket {
     private Instant createdAt;
 
     protected Ticket() {
-        // required by JPA
     }
 
     public Ticket(String title, String description) {

@@ -13,7 +13,6 @@ public interface RateLimitEventRepository extends JpaRepository<RateLimitEvent, 
 
     Optional<RateLimitEvent> findFirstByClientKeyAndCreatedAtAfterOrderByCreatedAtAsc(String clientKey, Instant since);
 
-    /** Bulk delete in one SQL statement (a derived delete would load every row first). */
     @Modifying
     @Query("delete from RateLimitEvent e where e.createdAt < :cutoff")
     int deleteOlderThan(@Param("cutoff") Instant cutoff);

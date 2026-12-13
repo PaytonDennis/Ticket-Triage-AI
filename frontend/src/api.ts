@@ -1,9 +1,7 @@
 import type { NewTicket, Status, Ticket, TicketFilters } from './types.ts'
 
-// Set VITE_API_URL in .env.local (dev) or in Vercel's project settings (production).
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(/\/$/, '')
 
-/** Error with the message from the backend's problem-detail body. */
 export class ApiError extends Error {
   status: number
 

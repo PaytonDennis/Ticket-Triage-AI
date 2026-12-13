@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 
-/** Runs against H2 with the real migration; time is controlled by a test clock. */
 @DataJpaTest
 class TicketCreationRateLimiterTest {
 
@@ -41,7 +40,7 @@ class TicketCreationRateLimiterTest {
         assertThatThrownBy(() -> limiter.checkAndRecord("203.0.113.5"))
                 .isInstanceOf(RateLimitExceededException.class)
                 .satisfies(ex -> assertThat(((RateLimitExceededException) ex).getRetryAfter())
-                        .isEqualTo(Duration.ofMinutes(50))); // first attempt leaves the window in 50 min
+                        .isEqualTo(Duration.ofMinutes(50)));
     }
 
     @Test
@@ -50,7 +49,7 @@ class TicketCreationRateLimiterTest {
             limiter.checkAndRecord("203.0.113.5");
         }
 
-        limiter.checkAndRecord("198.51.100.7"); // a different client is unaffected
+        limiter.checkAndRecord("198.51.100.7");
     }
 
     @Test
@@ -62,7 +61,7 @@ class TicketCreationRateLimiterTest {
         clock.advance(Duration.ofMinutes(61));
         limiter.checkAndRecord("203.0.113.5");
 
-        assertThat(repository.count()).isEqualTo(1); // expired rows were cleaned up
+        assertThat(repository.count()).isEqualTo(1);
     }
 
     @Test
@@ -74,7 +73,6 @@ class TicketCreationRateLimiterTest {
         assertThat(stored).isEqualTo(TicketCreationRateLimiter.hash("203.0.113.5"));
     }
 
-    /** A Clock the test can move forward. */
     private static final class TestClock extends Clock {
         private Instant now;
 

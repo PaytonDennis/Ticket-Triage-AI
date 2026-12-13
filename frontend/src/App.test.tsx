@@ -5,7 +5,6 @@ import * as api from './api.ts'
 import App from './App.tsx'
 import { makeTicket } from './testData.ts'
 
-// Replace the network layer so App can be tested without a backend.
 vi.mock('./api.ts')
 
 describe('App', () => {
@@ -58,7 +57,7 @@ describe('App ticket details', () => {
     await userEvent.selectOptions(within(details).getByLabelText('Status'), 'RESOLVED')
 
     expect(api.updateTicketStatus).toHaveBeenCalledWith(1, 'RESOLVED')
-    expect(api.listTickets).toHaveBeenCalledTimes(2) // initial load + reload after the change
+    expect(api.listTickets).toHaveBeenCalledTimes(2)
   })
 })
 

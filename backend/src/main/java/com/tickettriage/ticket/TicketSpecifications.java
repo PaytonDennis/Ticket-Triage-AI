@@ -2,7 +2,6 @@ package com.tickettriage.ticket;
 
 import org.springframework.data.jpa.domain.Specification;
 
-/** Reusable query filters. A null argument means "don't filter on this field". */
 final class TicketSpecifications {
 
     private TicketSpecifications() {

@@ -14,11 +14,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/**
- * Full stack on H2: controller -> rate limiter -> service -> real ClaudeTriageClient (no API key)
- * -> JPA. Proves a missing LLM never blocks ticket creation, and the per-IP limit is enforced.
- */
-// Test properties outrank environment variables, so a real ANTHROPIC_API_KEY on the machine is ignored here.
 @SpringBootTest(properties = {"anthropic.api-key=", "app.rate-limit.tickets-per-hour=2"})
 @AutoConfigureMockMvc
 class TicketTriageApplicationTest {

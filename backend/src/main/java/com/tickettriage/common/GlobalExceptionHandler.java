@@ -18,13 +18,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/**
- * Turns exceptions into RFC 7807 "problem detail" JSON responses.
- *
- * <p>Extending ResponseEntityExceptionHandler gives correct status codes for Spring's own errors
- * (malformed JSON, bad enum in a query param, unknown route, wrong HTTP method). We add our
- * domain errors and a catch-all that never leaks stack traces to the client.
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -37,7 +30,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    /** 429 with a Retry-After header (seconds), the standard signal for "slow down". */
     @ExceptionHandler(RateLimitExceededException.class)
     public ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
@@ -48,7 +40,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(problem);
     }
 
-    /** Validation failures: one entry per invalid field, e.g. {"title": "must not be blank"}. */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

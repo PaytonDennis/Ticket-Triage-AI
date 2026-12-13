@@ -2,7 +2,6 @@ package com.tickettriage.ticket;
 
 import java.time.Instant;
 
-/** What the API returns. Keeps the JPA entity out of the HTTP contract. */
 public record TicketResponse(
         Long id,
         String title,

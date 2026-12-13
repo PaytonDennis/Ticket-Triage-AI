@@ -25,7 +25,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Checks the HTTP contract: status codes, validation, and error bodies from GlobalExceptionHandler. */
 @WebMvcTest(TicketController.class)
 class TicketControllerTest {
 

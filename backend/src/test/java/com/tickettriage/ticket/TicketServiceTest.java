@@ -17,7 +17,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/** Service-layer unit tests. The repository and the AI client are both mocked. */
 @ExtendWith(MockitoExtension.class)
 class TicketServiceTest {
 

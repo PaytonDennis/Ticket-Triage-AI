@@ -44,8 +44,6 @@ public class TicketController {
     @PostMapping
     public ResponseEntity<TicketResponse> create(
             @Valid @RequestBody CreateTicketRequest request, HttpServletRequest httpRequest) {
-        // Runs after validation, so malformed requests don't use up the client's quota.
-        // On Lambda, getRemoteAddr() is API Gateway's sourceIp, which the client can't spoof.
         rateLimiter.checkAndRecord(httpRequest.getRemoteAddr());
         TicketResponse created = TicketResponse.from(service.create(request));
         return ResponseEntity.created(URI.create("/api/tickets/" + created.id())).body(created);

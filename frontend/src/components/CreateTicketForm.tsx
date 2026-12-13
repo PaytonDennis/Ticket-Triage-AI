@@ -8,7 +8,6 @@ type CreateTicketFormProps = {
 
 type FieldErrors = Partial<Record<keyof NewTicket, string>>
 
-/** Same rules as the backend, checked here first so users get instant feedback. */
 function validate(ticket: NewTicket): FieldErrors {
   const errors: FieldErrors = {}
   if (ticket.title.trim() === '') errors.title = 'Title is required'
@@ -50,7 +49,6 @@ function CreateTicketForm({ onCreate, onCancel }: CreateTicketFormProps) {
     <form className="create-form" onSubmit={handleSubmit} noValidate>
       <h2>New ticket</h2>
 
-      {/* Labels use htmlFor (not wrapping) so the counter and errors aren't part of the field's name. */}
       <div className="field">
         <label htmlFor="ticket-title">Title</label>
         <input

@@ -10,7 +10,6 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
-/** Runs against H2 with the real Flyway migration, so it also checks the schema matches the entity. */
 @DataJpaTest
 class TicketRepositoryTest {
 

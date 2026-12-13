@@ -9,7 +9,6 @@ import com.tickettriage.ticket.Priority;
 import com.tickettriage.ticket.Ticket;
 import org.junit.jupiter.api.Test;
 
-/** No network calls: checks request building and output handling only. */
 class ClaudeTriageClientTest {
 
     @Test

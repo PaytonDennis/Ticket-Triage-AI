@@ -1,6 +1,5 @@
 import type { Ticket } from './types.ts'
 
-/** Builds a fictional ticket for tests; override only the fields a test cares about. */
 export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
   return {
     id: 1,

@@ -65,7 +65,6 @@
   color: var(--text-muted);
 }
 
-/* One badge color per priority level from the triage API. */
 .priority-badge {
   border-radius: 999px;
   padding: 2px 10px;

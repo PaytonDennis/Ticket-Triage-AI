@@ -3,7 +3,6 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Spring Boot 3.5 (not 4.x) because aws-serverless-java-container-springboot3 targets Boot 3. -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -37,7 +36,6 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- Database: Postgres (Neon) at runtime, schema managed by Flyway -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
@@ -52,21 +50,18 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
-        <!-- LLM triage -->
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
             <version>${anthropic.version}</version>
         </dependency>
 
-        <!-- Runs the same Spring Boot app inside AWS Lambda -->
         <dependency>
             <groupId>com.amazonaws.serverless</groupId>
             <artifactId>aws-serverless-java-container-springboot3</artifactId>
             <version>${aws-serverless-container.version}</version>
         </dependency>
 
-        <!-- Tests: JUnit 5 + Mockito (from starter-test) against in-memory H2 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -88,8 +83,6 @@
         </plugins>
     </build>
 
-    <!-- Lambda package: ./mvnw clean package -Plambda -DskipTests
-         Output: target/backend-lambda.zip (classes at the root, jars in lib/, no embedded Tomcat). -->
     <profiles>
         <profile>
             <id>lambda</id>

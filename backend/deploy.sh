@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Builds the Lambda package and deploys the SAM stack.
-#
-# Secrets come from deploy.env (gitignored) and are passed as NoEcho CloudFormation parameters.
-# This script never uses --guided or --save-params, so nothing is written to samconfig.toml.
-#
-# Usage (from backend/):  ./deploy.sh
-# Optional env: AWS_PROFILE (default "default"), AWS_REGION (default us-east-2), STACK_NAME, SAM
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -34,7 +27,6 @@ echo "Building Lambda package..."
 ./mvnw -q clean package -Plambda -DskipTests
 
 echo "Deploying stack $STACK to $REGION (profile $PROFILE)..."
-# Values are wrapped in literal double quotes so SAM keeps '=' and '&' inside them (e.g. JDBC URLs).
 "$SAM" deploy \
   --template-file template.yaml \
   --stack-name "$STACK" \

@@ -2,7 +2,6 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Ticket Triage AI backend - Spring Boot on AWS Lambda (SnapStart), Neon Postgres, Claude API
 
-# Secrets are passed in at deploy time (sam deploy --guided) and never committed.
 Parameters:
   DbUrl:
     Type: String
@@ -27,8 +26,6 @@ Resources:
   TicketApi:
     Type: AWS::Serverless::HttpApi
     Properties:
-      # Coarse, free backstop against request floods (all clients combined). Per-IP limits on
-      # ticket creation are enforced by the app itself (TicketCreationRateLimiter).
       DefaultRouteSettings:
         ThrottlingBurstLimit: 20
         ThrottlingRateLimit: 10
@@ -41,8 +38,6 @@ Resources:
       CodeUri: target/backend-lambda.zip
       MemorySize: 1024
       Timeout: 30
-      # SnapStart snapshots the initialized Spring app (including Flyway migrations) when a version
-      # is published, so cold starts restore in about a second instead of booting Spring each time.
       AutoPublishAlias: live
       SnapStart:
         ApplyOn: PublishedVersions
@@ -51,7 +46,6 @@ Resources:
           SPRING_DATASOURCE_URL: !Ref DbUrl
           SPRING_DATASOURCE_USERNAME: !Ref DbUsername
           SPRING_DATASOURCE_PASSWORD: !Ref DbPassword
-          # One Lambda instance serves one request at a time, so a tiny pool is enough.
           SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '2'
           SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: '0'
           ANTHROPIC_API_KEY: !Ref AnthropicApiKey

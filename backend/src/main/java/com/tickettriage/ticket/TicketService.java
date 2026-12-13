@@ -10,7 +10,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Business rules for tickets. Knows nothing about HTTP; the controller and exception handler do. */
 @Service
 public class TicketService {
 
@@ -37,10 +36,6 @@ public class TicketService {
         return repository.findById(id).orElseThrow(() -> new TicketNotFoundException(id));
     }
 
-    /**
-     * Creates a ticket and triages it with the AI client. Not @Transactional on purpose: the
-     * LLM call can take seconds, and holding a database connection open that long wastes the pool.
-     */
     public Ticket create(CreateTicketRequest request) {
         String title = request.title().trim();
         String description = request.description().trim();
@@ -61,7 +56,7 @@ public class TicketService {
         ticket.setCategory(request.category());
         ticket.setPriority(request.priority());
         ticket.setStatus(request.status());
-        return ticket; // managed entity: changes are flushed when the transaction commits
+        return ticket;
     }
 
     @Transactional
@@ -79,7 +74,6 @@ public class TicketService {
         repository.deleteById(id);
     }
 
-    /** Any failure in the AI call (including unexpected ones) falls back to Uncategorized / Medium. */
     private TriageResult triageOrFallback(String title, String description) {
         try {
             return triageClient.triage(title, description);

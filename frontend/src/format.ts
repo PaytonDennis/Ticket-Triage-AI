@@ -1,4 +1,3 @@
-/** "DEVICE_MALFUNCTION" -> "Device malfunction" */
 export function formatLabel(value: string): string {
   const words = value.toLowerCase().split('_').join(' ')
   return words.charAt(0).toUpperCase() + words.slice(1)

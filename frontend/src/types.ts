@@ -1,6 +1,3 @@
-// Mirrors the backend's enums and TicketResponse. Arrays (not TS enums) so the
-// values can also drive <select> options.
-
 export const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const
 export type Status = (typeof STATUSES)[number]
 
@@ -33,12 +30,10 @@ export type NewTicket = {
   description: string
 }
 
-/** An empty string means "no filter". */
 export type TicketFilters = {
   status: Status | ''
   priority: Priority | ''
 }
 
-// Same limits as the backend's validation.
 export const TITLE_MAX = 200
 export const DESCRIPTION_MAX = 2000
