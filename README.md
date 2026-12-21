@@ -20,8 +20,6 @@ review, edit and work the tickets in a React UI.
 
 **Live demo:** https://ticket-triage-ai-phi.vercel.app
 
-**Status:** work in progress. The app is deployed and working; see [What's left](#whats-left).
-
 ## How this project was built
 
 This project is an exercise in **architecture by a human, implementation by an AI**. I made the
