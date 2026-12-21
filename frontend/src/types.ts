@@ -26,6 +26,7 @@ export type Ticket = {
   category: Category
   priority: Priority
   status: Status
+  summary: string | null
   triageReason: string | null
   createdAt: string
 }

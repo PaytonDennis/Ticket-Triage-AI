@@ -5,14 +5,23 @@ import { makeTicket } from '../testData.ts'
 import TicketCard from './TicketCard.tsx'
 
 describe('TicketCard', () => {
-  it('shows the title, triage result, and status', () => {
+  it('shows the title, category, status and AI summary', () => {
     render(<TicketCard ticket={makeTicket()} />)
 
     expect(screen.getByText('Glucose meter shows error E3')).toBeInTheDocument()
     expect(screen.getByText('Device problem')).toBeInTheDocument()
     expect(screen.getByText('Urgent')).toHaveClass('priority-badge--urgent')
     expect(screen.getByText('Open')).toBeInTheDocument()
-    expect(screen.getByText('Customer cannot use their device.')).toBeInTheDocument()
+    expect(screen.getByText('Meter rejects every test strip with error E3.')).toBeInTheDocument()
+    expect(screen.queryByText('Every test strip fails with E3 since this morning.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Customer cannot use their device.')).not.toBeInTheDocument()
+  })
+
+  it('falls back to the start of the description when there is no summary', () => {
+    const description = 'x'.repeat(130)
+    render(<TicketCard ticket={makeTicket({ summary: null, description })} />)
+
+    expect(screen.getByText(`${'x'.repeat(120)}…`)).toBeInTheDocument()
   })
 
   it('calls onSelect with the ticket id when clicked', async () => {

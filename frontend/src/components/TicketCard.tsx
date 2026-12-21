@@ -8,8 +8,15 @@ type TicketCardProps = {
   onSelect?: (id: number) => void
 }
 
+const PREVIEW_LENGTH = 120
+
+function previewOf(description: string): string {
+  return description.length > PREVIEW_LENGTH ? `${description.slice(0, PREVIEW_LENGTH).trimEnd()}…` : description
+}
+
 function TicketCard({ ticket, selected = false, onSelect }: TicketCardProps) {
   const className = selected ? 'ticket-card ticket-card--selected' : 'ticket-card'
+  const summary = ticket.summary ?? previewOf(ticket.description)
 
   return (
     <button
@@ -29,7 +36,7 @@ function TicketCard({ ticket, selected = false, onSelect }: TicketCardProps) {
       </span>
       <span className="ticket-card__subject">{ticket.title}</span>
       <span className="ticket-card__category">{categoryLabel(ticket.category)}</span>
-      {ticket.triageReason && <span className="ticket-card__summary">{ticket.triageReason}</span>}
+      <span className="ticket-card__summary">{summary}</span>
     </button>
   )
 }
