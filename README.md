@@ -22,8 +22,6 @@ tickets in a React UI.
 
 **Live demo:** https://ticket-triage-ai-phi.vercel.app
 
-**Status:** work in progress. The app is deployed and working; see [What's left](#whats-left).
-
 ## How this project was built
 
 This project is an exercise in **architecture by a human, implementation by an AI**. I made the
@@ -176,18 +174,6 @@ API mocked. No test calls the real Claude API.
 
 > **Windows:** if Vitest fails with *"failed to find the current suite"*, your terminal path has
 > a lowercase drive letter. Run it from `C:\...` instead of `c:\...`.
-
-## What's left
-
-- [x] **Run one real triage call locally** and review the category, priority, reason and token
-      cost before deploying (result: `DEVICE_MALFUNCTION` / `URGENT`, 900 input and 86 output
-      tokens, about $0.00013).
-- [x] **Deploy the backend** to AWS Lambda in us-east-2 with a Neon Postgres database, using
-      `backend/deploy.sh` (secrets come from the gitignored `backend/deploy.env`).
-- [x] **Deploy the frontend** to Vercel with `VITE_API_URL` set to the API URL, then allow the
-      Vercel URL in `CORS_ALLOWED_ORIGINS` and redeploy the backend.
-- [x] **Add the live demo link** to this README.
-
 
 ## Repository layout
 
