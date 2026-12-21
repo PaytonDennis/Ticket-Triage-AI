@@ -142,6 +142,13 @@ button.primary:disabled {
   font-weight: normal;
 }
 
+.ticket-detail__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
 .ticket-detail h2 {
   margin: 4px 0 12px;
 }
@@ -173,21 +180,21 @@ button.primary:disabled {
   max-width: 220px;
 }
 
-.create-form {
+.ticket-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.create-form h2 {
+.ticket-form h2 {
   margin: 0;
 }
 
-.create-form p {
+.ticket-form p {
   margin: 0;
 }
 
-.create-form__actions {
+.ticket-form__actions {
   display: flex;
   gap: 8px;
 }

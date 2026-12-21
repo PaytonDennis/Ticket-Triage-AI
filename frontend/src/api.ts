@@ -1,4 +1,4 @@
-import type { NewTicket, Status, Ticket, TicketFilters } from './types.ts'
+import type { NewTicket, Status, Ticket, TicketFilters, TicketUpdate } from './types.ts'
 
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(/\/$/, '')
 
@@ -52,6 +52,10 @@ export function listTickets(filters: TicketFilters): Promise<Ticket[]> {
 
 export function createTicket(ticket: NewTicket): Promise<Ticket> {
   return request<Ticket>('/api/tickets', { method: 'POST', body: JSON.stringify(ticket) })
+}
+
+export function updateTicket(id: number, update: TicketUpdate): Promise<Ticket> {
+  return request<Ticket>(`/api/tickets/${id}`, { method: 'PUT', body: JSON.stringify(update) })
 }
 
 export function updateTicketStatus(id: number, status: Status): Promise<Ticket> {

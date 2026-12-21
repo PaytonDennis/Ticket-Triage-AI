@@ -35,6 +35,14 @@ export type NewTicket = {
   priority: Priority
 }
 
+export type TicketChanges = NewTicket & {
+  category: Category
+}
+
+export type TicketUpdate = TicketChanges & {
+  status: Status
+}
+
 export type TicketFilters = {
   status: Status | ''
   priority: Priority | ''

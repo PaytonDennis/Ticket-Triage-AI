@@ -15,6 +15,15 @@ describe('TicketDetail', () => {
     expect(screen.getByText('72')).toBeInTheDocument()
   })
 
+  it('shows an Edit button that calls onEdit', async () => {
+    const onEdit = vi.fn()
+    render(<TicketDetail ticket={makeTicket()} onStatusChange={vi.fn()} onEdit={onEdit} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    expect(onEdit).toHaveBeenCalled()
+  })
+
   it('calls onStatusChange with the new status', async () => {
     const onStatusChange = vi.fn().mockResolvedValue(undefined)
     render(<TicketDetail ticket={makeTicket({ id: 7 })} onStatusChange={onStatusChange} />)

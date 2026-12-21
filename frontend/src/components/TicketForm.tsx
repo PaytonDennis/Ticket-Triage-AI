@@ -1,19 +1,31 @@
 import { useState, type FormEvent } from 'react'
 import { formatLabel } from '../format.ts'
 import {
+  CATEGORIES,
   CUSTOMER_AGE_MAX,
   CUSTOMER_NAME_MAX,
   DESCRIPTION_MAX,
   PRIORITIES,
   TITLE_MAX,
+  type Category,
   type NewTicket,
   type Priority,
+  type Ticket,
+  type TicketChanges,
 } from '../types.ts'
 
-type CreateTicketFormProps = {
-  onCreate: (ticket: NewTicket) => Promise<void>
-  onCancel?: () => void
-}
+type TicketFormProps =
+  | {
+      mode: 'create'
+      onSubmit: (ticket: NewTicket) => Promise<void>
+      onCancel?: () => void
+    }
+  | {
+      mode: 'edit'
+      ticket: Ticket
+      onSubmit: (changes: TicketChanges) => Promise<void>
+      onCancel: () => void
+    }
 
 type FormValues = {
   title: string
@@ -21,11 +33,30 @@ type FormValues = {
   customerAge: string
   description: string
   priority: Priority | ''
+  category: Category
 }
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>
 
-const EMPTY_FORM: FormValues = { title: '', customerName: '', customerAge: '', description: '', priority: '' }
+const EMPTY_FORM: FormValues = {
+  title: '',
+  customerName: '',
+  customerAge: '',
+  description: '',
+  priority: '',
+  category: 'UNCATEGORIZED',
+}
+
+function valuesFromTicket(ticket: Ticket): FormValues {
+  return {
+    title: ticket.title,
+    customerName: ticket.customerName ?? '',
+    customerAge: ticket.customerAge === null ? '' : String(ticket.customerAge),
+    description: ticket.description,
+    priority: ticket.priority,
+    category: ticket.category,
+  }
+}
 
 function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {}
@@ -45,8 +76,9 @@ function validate(values: FormValues): FieldErrors {
   return errors
 }
 
-function CreateTicketForm({ onCreate, onCancel }: CreateTicketFormProps) {
-  const [values, setValues] = useState<FormValues>(EMPTY_FORM)
+function TicketForm(props: TicketFormProps) {
+  const editing = props.mode === 'edit'
+  const [values, setValues] = useState<FormValues>(editing ? valuesFromTicket(props.ticket) : EMPTY_FORM)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -68,27 +100,36 @@ function CreateTicketForm({ onCreate, onCancel }: CreateTicketFormProps) {
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0 || trimmed.priority === '') return
 
+    const ticket: NewTicket = {
+      title: trimmed.title,
+      customerName: trimmed.customerName,
+      customerAge: Number(trimmed.customerAge),
+      description: trimmed.description,
+      priority: trimmed.priority,
+    }
+
     setSubmitting(true)
     setSubmitError(null)
     try {
-      await onCreate({
-        title: trimmed.title,
-        customerName: trimmed.customerName,
-        customerAge: Number(trimmed.customerAge),
-        description: trimmed.description,
-        priority: trimmed.priority,
-      })
-      setValues(EMPTY_FORM)
+      if (props.mode === 'edit') {
+        await props.onSubmit({ ...ticket, category: trimmed.category })
+      } else {
+        await props.onSubmit(ticket)
+        setValues(EMPTY_FORM)
+      }
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : 'Could not create ticket')
+      setSubmitError(e instanceof Error ? e.message : 'Could not save ticket')
     } finally {
       setSubmitting(false)
     }
   }
 
+  const submitLabel = editing ? 'Save changes' : 'Create ticket'
+  const submittingLabel = editing ? 'Saving…' : 'Creating and triaging…'
+
   return (
-    <form className="create-form" onSubmit={handleSubmit} noValidate>
-      <h2>New ticket</h2>
+    <form className="ticket-form" onSubmit={handleSubmit} noValidate>
+      <h2>{props.mode === 'edit' ? `Edit ticket #${props.ticket.id}` : 'New ticket'}</h2>
       <p className="demo-note">Demo only — don't enter real personal info. All tickets are public.</p>
 
       <div className="field">
@@ -148,33 +189,52 @@ function CreateTicketForm({ onCreate, onCancel }: CreateTicketFormProps) {
         {fieldErrors.description && <span className="field-error">{fieldErrors.description}</span>}
       </div>
 
-      <div className="field">
-        <label htmlFor="ticket-priority">Priority</label>
-        <select
-          id="ticket-priority"
-          value={values.priority}
-          onChange={(e) => setValue('priority', e.target.value)}
-          aria-invalid={fieldErrors.priority ? true : undefined}
-        >
-          <option value="">Select priority</option>
-          {PRIORITIES.map((priority) => (
-            <option key={priority} value={priority}>
-              {formatLabel(priority)}
-            </option>
-          ))}
-        </select>
-        {fieldErrors.priority && <span className="field-error">{fieldErrors.priority}</span>}
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="ticket-priority">Priority</label>
+          <select
+            id="ticket-priority"
+            value={values.priority}
+            onChange={(e) => setValue('priority', e.target.value)}
+            aria-invalid={fieldErrors.priority ? true : undefined}
+          >
+            {!editing && <option value="">Select priority</option>}
+            {PRIORITIES.map((priority) => (
+              <option key={priority} value={priority}>
+                {formatLabel(priority)}
+              </option>
+            ))}
+          </select>
+          {fieldErrors.priority && <span className="field-error">{fieldErrors.priority}</span>}
+        </div>
+
+        {editing && (
+          <div className="field">
+            <label htmlFor="ticket-category">Category</label>
+            <select
+              id="ticket-category"
+              value={values.category}
+              onChange={(e) => setValue('category', e.target.value)}
+            >
+              {CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {formatLabel(category)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
-      <p className="muted">AI assigns the category when you submit.</p>
+      {!editing && <p className="muted">AI assigns the category when you submit.</p>}
       {submitError && <p role="alert" className="error">{submitError}</p>}
 
-      <div className="create-form__actions">
+      <div className="ticket-form__actions">
         <button type="submit" className="primary" disabled={submitting}>
-          {submitting ? 'Creating and triaging…' : 'Create ticket'}
+          {submitting ? submittingLabel : submitLabel}
         </button>
-        {onCancel && (
-          <button type="button" className="secondary" onClick={onCancel} disabled={submitting}>
+        {props.onCancel && (
+          <button type="button" className="secondary" onClick={props.onCancel} disabled={submitting}>
             Cancel
           </button>
         )}
@@ -183,4 +243,4 @@ function CreateTicketForm({ onCreate, onCancel }: CreateTicketFormProps) {
   )
 }
 
-export default CreateTicketForm
+export default TicketForm

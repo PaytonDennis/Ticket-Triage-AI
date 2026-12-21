@@ -89,3 +89,32 @@ describe('App create ticket', () => {
     expect(screen.getByText('Device cannot take readings.')).toBeInTheDocument()
   })
 })
+
+describe('App edit ticket', () => {
+  it('edits a ticket and shows the saved result', async () => {
+    vi.mocked(api.listTickets).mockResolvedValue([makeTicket({ id: 3, title: 'Charged twice', status: 'IN_PROGRESS' })])
+    vi.mocked(api.updateTicket).mockResolvedValue(
+      makeTicket({ id: 3, title: 'Charged three times', status: 'IN_PROGRESS', category: 'BILLING' }),
+    )
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Charged twice/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const details = screen.getByRole('region', { name: 'Ticket details' })
+    await userEvent.clear(within(details).getByLabelText('Title'))
+    await userEvent.type(within(details).getByLabelText('Title'), 'Charged three times')
+    await userEvent.selectOptions(within(details).getByLabelText('Category'), 'BILLING')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(api.updateTicket).toHaveBeenCalledWith(3, {
+      title: 'Charged three times',
+      customerName: 'Ada Park',
+      customerAge: 72,
+      description: 'Every test strip fails with E3 since this morning.',
+      priority: 'URGENT',
+      category: 'BILLING',
+      status: 'IN_PROGRESS',
+    })
+    expect(await screen.findByRole('heading', { name: 'Charged three times' })).toBeInTheDocument()
+  })
+})

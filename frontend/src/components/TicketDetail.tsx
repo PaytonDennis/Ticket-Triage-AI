@@ -5,9 +5,10 @@ import { STATUSES, type Status, type Ticket } from '../types.ts'
 type TicketDetailProps = {
   ticket: Ticket
   onStatusChange: (id: number, status: Status) => Promise<void>
+  onEdit?: () => void
 }
 
-function TicketDetail({ ticket, onStatusChange }: TicketDetailProps) {
+function TicketDetail({ ticket, onStatusChange, onEdit }: TicketDetailProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -25,9 +26,16 @@ function TicketDetail({ ticket, onStatusChange }: TicketDetailProps) {
 
   return (
     <article className="ticket-detail">
-      <p className="muted">
-        #{ticket.id} · opened {formatDate(ticket.createdAt)}
-      </p>
+      <div className="ticket-detail__header">
+        <p className="muted">
+          #{ticket.id} · opened {formatDate(ticket.createdAt)}
+        </p>
+        {onEdit && (
+          <button type="button" className="secondary" onClick={onEdit}>
+            Edit
+          </button>
+        )}
+      </div>
       <h2>{ticket.title}</h2>
       <p className="ticket-detail__description">{ticket.description}</p>
 
