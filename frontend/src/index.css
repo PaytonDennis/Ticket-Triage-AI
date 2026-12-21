@@ -214,3 +214,16 @@ button.secondary {
   flex-direction: column;
   gap: 4px;
 }
+
+.field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.field-row > .field {
+  flex: 1;
+}
+
+.field-row > .field--narrow {
+  flex: 0 0 96px;
+}

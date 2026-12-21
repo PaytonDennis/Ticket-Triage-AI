@@ -1,7 +1,7 @@
 export const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const
 export type Status = (typeof STATUSES)[number]
 
-export const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const
+export const PRIORITIES = ['LOW', 'MEDIUM', 'URGENT'] as const
 export type Priority = (typeof PRIORITIES)[number]
 
 export const CATEGORIES = [
@@ -17,6 +17,8 @@ export type Category = (typeof CATEGORIES)[number]
 export type Ticket = {
   id: number
   title: string
+  customerName: string | null
+  customerAge: number | null
   description: string
   category: Category
   priority: Priority
@@ -27,7 +29,10 @@ export type Ticket = {
 
 export type NewTicket = {
   title: string
+  customerName: string
+  customerAge: number
   description: string
+  priority: Priority
 }
 
 export type TicketFilters = {
@@ -37,3 +42,5 @@ export type TicketFilters = {
 
 export const TITLE_MAX = 200
 export const DESCRIPTION_MAX = 2000
+export const CUSTOMER_NAME_MAX = 100
+export const CUSTOMER_AGE_MAX = 130

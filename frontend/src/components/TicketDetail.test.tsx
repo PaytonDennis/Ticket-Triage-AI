@@ -11,6 +11,8 @@ describe('TicketDetail', () => {
     expect(screen.getByRole('heading', { name: 'Glucose meter shows error E3' })).toBeInTheDocument()
     expect(screen.getByText('Every test strip fails with E3 since this morning.')).toBeInTheDocument()
     expect(screen.getByText('Customer cannot use their device.')).toBeInTheDocument()
+    expect(screen.getByText('Ada Park')).toBeInTheDocument()
+    expect(screen.getByText('72')).toBeInTheDocument()
   })
 
   it('calls onStatusChange with the new status', async () => {

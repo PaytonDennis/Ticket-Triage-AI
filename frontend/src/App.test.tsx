@@ -71,12 +71,19 @@ describe('App create ticket', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'New ticket' }))
     await userEvent.type(screen.getByLabelText('Title'), 'Cuff will not inflate')
+    await userEvent.type(screen.getByLabelText('Name'), 'Ada Park')
+    await userEvent.type(screen.getByLabelText('Age'), '72')
     await userEvent.type(screen.getByLabelText('Description'), 'Blood pressure cuff stays flat.')
+    const details = screen.getByRole('region', { name: 'Ticket details' })
+    await userEvent.selectOptions(within(details).getByLabelText('Priority'), 'MEDIUM')
     await userEvent.click(screen.getByRole('button', { name: 'Create ticket' }))
 
     expect(api.createTicket).toHaveBeenCalledWith({
       title: 'Cuff will not inflate',
+      customerName: 'Ada Park',
+      customerAge: 72,
       description: 'Blood pressure cuff stays flat.',
+      priority: 'MEDIUM',
     })
     expect(await screen.findByRole('heading', { name: 'Cuff will not inflate' })).toBeInTheDocument()
     expect(screen.getByText('Device cannot take readings.')).toBeInTheDocument()

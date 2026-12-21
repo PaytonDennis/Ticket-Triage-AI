@@ -32,6 +32,10 @@ function TicketDetail({ ticket, onStatusChange }: TicketDetailProps) {
       <p className="ticket-detail__description">{ticket.description}</p>
 
       <dl className="ticket-detail__triage">
+        <dt>Name</dt>
+        <dd>{ticket.customerName ?? '—'}</dd>
+        <dt>Age</dt>
+        <dd>{ticket.customerAge ?? '—'}</dd>
         <dt>Category</dt>
         <dd>{formatLabel(ticket.category)}</dd>
         <dt>Priority</dt>
