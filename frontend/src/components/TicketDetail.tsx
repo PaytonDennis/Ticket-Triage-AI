@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatDate, formatLabel } from '../format.ts'
+import { categoryLabel, formatDate, formatLabel } from '../format.ts'
 import { STATUSES, type Status, type Ticket } from '../types.ts'
 
 type TicketDetailProps = {
@@ -36,6 +36,11 @@ function TicketDetail({ ticket, onStatusChange, onEdit }: TicketDetailProps) {
           </button>
         )}
       </div>
+      {ticket.category === 'POSSIBLE_EMERGENCY' && (
+        <p role="alert" className="emergency-banner">
+          This may be a medical emergency. Call 911 now.
+        </p>
+      )}
       <h2>{ticket.title}</h2>
       <p className="ticket-detail__description">{ticket.description}</p>
 
@@ -45,7 +50,7 @@ function TicketDetail({ ticket, onStatusChange, onEdit }: TicketDetailProps) {
         <dt>Age</dt>
         <dd>{ticket.customerAge ?? '—'}</dd>
         <dt>Category</dt>
-        <dd>{formatLabel(ticket.category)}</dd>
+        <dd>{categoryLabel(ticket.category)}</dd>
         <dt>Priority</dt>
         <dd>
           <span className={`priority-badge priority-badge--${ticket.priority.toLowerCase()}`}>

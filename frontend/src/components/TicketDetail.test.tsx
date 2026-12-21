@@ -24,6 +24,20 @@ describe('TicketDetail', () => {
     expect(onEdit).toHaveBeenCalled()
   })
 
+  it('tells the customer to call 911 for a possible emergency', () => {
+    render(<TicketDetail ticket={makeTicket({ category: 'POSSIBLE_EMERGENCY' })} onStatusChange={vi.fn()} />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Call 911 now')
+    expect(screen.getByText('Possible emergency')).toBeInTheDocument()
+  })
+
+  it('shows no 911 banner for other categories', () => {
+    render(<TicketDetail ticket={makeTicket({ category: 'GENERAL_TREATMENT' })} onStatusChange={vi.fn()} />)
+
+    expect(screen.queryByText(/Call 911/)).not.toBeInTheDocument()
+    expect(screen.getByText('General treatment')).toBeInTheDocument()
+  })
+
   it('calls onStatusChange with the new status', async () => {
     const onStatusChange = vi.fn().mockResolvedValue(undefined)
     render(<TicketDetail ticket={makeTicket({ id: 7 })} onStatusChange={onStatusChange} />)

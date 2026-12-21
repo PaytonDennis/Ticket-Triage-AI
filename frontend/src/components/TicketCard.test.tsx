@@ -9,7 +9,7 @@ describe('TicketCard', () => {
     render(<TicketCard ticket={makeTicket()} />)
 
     expect(screen.getByText('Glucose meter shows error E3')).toBeInTheDocument()
-    expect(screen.getByText('Device malfunction')).toBeInTheDocument()
+    expect(screen.getByText('Device problem')).toBeInTheDocument()
     expect(screen.getByText('Urgent')).toHaveClass('priority-badge--urgent')
     expect(screen.getByText('Open')).toBeInTheDocument()
     expect(screen.getByText('Customer cannot use their device.')).toBeInTheDocument()

@@ -10,8 +10,8 @@ vi.mock('./api.ts')
 describe('App', () => {
   beforeEach(() => {
     vi.mocked(api.listTickets).mockResolvedValue([
-      makeTicket({ id: 1, title: 'Charged twice', category: 'BILLING' }),
-      makeTicket({ id: 2, title: 'Package never arrived', category: 'SHIPPING' }),
+      makeTicket({ id: 1, title: 'Charged twice', category: 'BILLING_INSURANCE' }),
+      makeTicket({ id: 2, title: 'Package never arrived', category: 'APPOINTMENTS_FOLLOW_UP' }),
     ])
   })
 
@@ -94,7 +94,7 @@ describe('App edit ticket', () => {
   it('edits a ticket and shows the saved result', async () => {
     vi.mocked(api.listTickets).mockResolvedValue([makeTicket({ id: 3, title: 'Charged twice', status: 'IN_PROGRESS' })])
     vi.mocked(api.updateTicket).mockResolvedValue(
-      makeTicket({ id: 3, title: 'Charged three times', status: 'IN_PROGRESS', category: 'BILLING' }),
+      makeTicket({ id: 3, title: 'Charged three times', status: 'IN_PROGRESS', category: 'BILLING_INSURANCE' }),
     )
     render(<App />)
 
@@ -103,7 +103,7 @@ describe('App edit ticket', () => {
     const details = screen.getByRole('region', { name: 'Ticket details' })
     await userEvent.clear(within(details).getByLabelText('Title'))
     await userEvent.type(within(details).getByLabelText('Title'), 'Charged three times')
-    await userEvent.selectOptions(within(details).getByLabelText('Category'), 'BILLING')
+    await userEvent.selectOptions(within(details).getByLabelText('Category'), 'BILLING_INSURANCE')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     expect(api.updateTicket).toHaveBeenCalledWith(3, {
@@ -112,7 +112,7 @@ describe('App edit ticket', () => {
       customerAge: 72,
       description: 'Every test strip fails with E3 since this morning.',
       priority: 'URGENT',
-      category: 'BILLING',
+      category: 'BILLING_INSURANCE',
       status: 'IN_PROGRESS',
     })
     expect(await screen.findByRole('heading', { name: 'Charged three times' })).toBeInTheDocument()

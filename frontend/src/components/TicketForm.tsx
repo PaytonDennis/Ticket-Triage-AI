@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { formatLabel } from '../format.ts'
+import { categoryLabel, formatLabel } from '../format.ts'
 import {
   CATEGORIES,
   CUSTOMER_AGE_MAX,
@@ -218,7 +218,7 @@ function TicketForm(props: TicketFormProps) {
             >
               {CATEGORIES.map((category) => (
                 <option key={category} value={category}>
-                  {formatLabel(category)}
+                  {categoryLabel(category)}
                 </option>
               ))}
             </select>

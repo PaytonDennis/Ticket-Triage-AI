@@ -7,7 +7,7 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     customerName: 'Ada Park',
     customerAge: 72,
     description: 'Every test strip fails with E3 since this morning.',
-    category: 'DEVICE_MALFUNCTION',
+    category: 'DEVICE_PROBLEM',
     priority: 'URGENT',
     status: 'OPEN',
     triageReason: 'Customer cannot use their device.',

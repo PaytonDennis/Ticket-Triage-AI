@@ -5,11 +5,14 @@ export const PRIORITIES = ['LOW', 'MEDIUM', 'URGENT'] as const
 export type Priority = (typeof PRIORITIES)[number]
 
 export const CATEGORIES = [
-  'BILLING',
-  'DEVICE_MALFUNCTION',
-  'ACCOUNT_ACCESS',
-  'SHIPPING',
-  'GENERAL_INQUIRY',
+  'POSSIBLE_EMERGENCY',
+  'DEVICE_RELATED_SYMPTOM',
+  'SYMPTOM_REPORT',
+  'GENERAL_TREATMENT',
+  'MEDICATION_QUESTION',
+  'DEVICE_PROBLEM',
+  'APPOINTMENTS_FOLLOW_UP',
+  'BILLING_INSURANCE',
   'UNCATEGORIZED',
 ] as const
 export type Category = (typeof CATEGORIES)[number]

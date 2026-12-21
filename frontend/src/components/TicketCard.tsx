@@ -1,4 +1,4 @@
-import { formatLabel } from '../format.ts'
+import { categoryLabel, formatLabel } from '../format.ts'
 import type { Ticket } from '../types.ts'
 import './TicketCard.css'
 
@@ -28,7 +28,7 @@ function TicketCard({ ticket, selected = false, onSelect }: TicketCardProps) {
         </span>
       </span>
       <span className="ticket-card__subject">{ticket.title}</span>
-      <span className="ticket-card__category">{formatLabel(ticket.category)}</span>
+      <span className="ticket-card__category">{categoryLabel(ticket.category)}</span>
       {ticket.triageReason && <span className="ticket-card__summary">{ticket.triageReason}</span>}
     </button>
   )

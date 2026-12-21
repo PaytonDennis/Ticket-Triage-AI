@@ -114,7 +114,7 @@ describe('TicketForm edit mode', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Ada Park')
     expect(screen.getByLabelText('Age')).toHaveValue(72)
     expect(screen.getByLabelText('Priority')).toHaveValue('URGENT')
-    expect(screen.getByLabelText('Category')).toHaveValue('DEVICE_MALFUNCTION')
+    expect(screen.getByLabelText('Category')).toHaveValue('DEVICE_PROBLEM')
   })
 
   it('submits the changed values including the category', async () => {
@@ -124,7 +124,7 @@ describe('TicketForm edit mode', () => {
     await userEvent.clear(screen.getByLabelText('Title'))
     await userEvent.type(screen.getByLabelText('Title'), 'Meter fixed itself')
     await userEvent.selectOptions(screen.getByLabelText('Priority'), 'LOW')
-    await userEvent.selectOptions(screen.getByLabelText('Category'), 'GENERAL_INQUIRY')
+    await userEvent.selectOptions(screen.getByLabelText('Category'), 'GENERAL_TREATMENT')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -133,7 +133,7 @@ describe('TicketForm edit mode', () => {
       customerAge: 72,
       description: 'Every test strip fails with E3 since this morning.',
       priority: 'LOW',
-      category: 'GENERAL_INQUIRY',
+      category: 'GENERAL_TREATMENT',
     })
   })
 
