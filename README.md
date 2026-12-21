@@ -2,9 +2,11 @@
 
 A full-stack support-ticket tracker for a fictional home medical device company. The customer
 enters a title, their name and age, a description and a priority (Low, Medium or Urgent). Claude
-reads the ticket and assigns a health triage **category** and a **one-line reason**. If Claude
-flags a possible emergency, the ticket shows a "Call 911 now" banner. Support agents then filter,
-review, edit and work the tickets in a React UI.
+reads the ticket and assigns a health triage **category**, writes a **one-sentence summary** of
+the description for the ticket list, and gives a **one-line reason** for the category. The ticket
+itself always keeps the customer's original description. If Claude flags a possible emergency,
+the ticket shows a "Call 911 now" banner. Support agents then filter, review, edit and work the
+tickets in a React UI.
 
 | Category | Examples |
 |---|---|
@@ -44,7 +46,7 @@ flowchart LR
 ```
 
 Creating a ticket: the request is validated → the per-IP rate limit is checked → Claude assigns
-the category → the ticket is saved with the customer's priority and Claude's category and reason. Every other endpoint is
+the category and writes a summary → the ticket is saved with the customer's priority, its original description, and Claude's category, summary and reason. Every other endpoint is
 plain CRUD and never calls the AI.
 
 ## Decisions I made
@@ -56,6 +58,7 @@ plain CRUD and never calls the AI.
 | **The customer sets the priority (Low / Medium / Urgent); Claude only assigns the category** | In live testing Claude marked ordinary symptom tickets (e.g. a stomach ache after spicy food) as Urgent. The customer knows how urgent their problem is; categorising is where the AI adds value. High was dropped to keep the choice simple, and existing High tickets were moved to Urgent. |
 | **Health triage categories, not support-team routing** | Tickets are mostly health questions, so the categories describe the kind of health issue. Claude's instructions give examples for each category plus tie-break rules: any sign of a possible emergency wins, a symptom linked to a device is a device-related symptom, and treating a familiar minor illness (like a cold) is general treatment rather than a symptom report. |
 | **Possible emergencies show "Call 911 now", but keep the customer's priority** | The banner appears as soon as the ticket is created, so the customer isn't left waiting on a queue. The priority stays the customer's choice, in line with the decision above. |
+| **The ticket list shows an AI summary; the ticket keeps the original description** | Long descriptions made the list hard to scan. Claude writes a one-sentence summary in the same call that picks the category, so it adds a few output tokens but no extra request. The full description is never changed, so agents always see exactly what the customer wrote. If the AI call fails, or a description is edited later (edits never call Claude), the card shows the first 120 characters of the description instead. |
 | **The AI sits behind its own client interface** | The service can be unit-tested with the AI mocked, and the model or provider can change without touching business logic. |
 | **Postgres (Neon) in production, H2 for tests** | A real relational database with a free serverless tier; tests run in memory with no setup. |
 | **Secrets only from environment variables, never in git** | The API key and DB password are passed to AWS as `NoEcho` parameters from a gitignored file, not saved in `samconfig.toml`. |
@@ -91,7 +94,7 @@ Within those constraints, the agent made lower-level choices. These are the ones
 |---|---|---|
 | `GET` | `/api/tickets?status=&priority=` | List tickets, newest first; both filters optional |
 | `GET` | `/api/tickets/{id}` | One ticket |
-| `POST` | `/api/tickets` | Create `{title, customerName, customerAge, description, priority}`; the AI assigns the category. Max 5 per IP per hour |
+| `POST` | `/api/tickets` | Create `{title, customerName, customerAge, description, priority}`; the AI assigns the category and writes a summary. Max 5 per IP per hour |
 | `PUT` | `/api/tickets/{id}` | Full update (lets an agent override the AI's triage) |
 | `PATCH` | `/api/tickets/{id}/status` | Change status `{status}` |
 | `DELETE` | `/api/tickets/{id}` | Delete |
@@ -162,8 +165,8 @@ The frontend calls `http://localhost:8080` by default. Set `VITE_API_URL` in
 ## Tests
 
 ```bash
-cd backend && ./mvnw test    # 34 tests: JUnit 5 + Mockito, H2 in-memory database
-cd frontend && npm test      # 27 tests: Vitest + React Testing Library
+cd backend && ./mvnw test    # 37 tests: JUnit 5 + Mockito, H2 in-memory database
+cd frontend && npm test      # 28 tests: Vitest + React Testing Library
 ```
 
 The backend tests cover the service layer (with the AI mocked), the HTTP contract and error
