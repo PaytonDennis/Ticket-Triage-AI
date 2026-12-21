@@ -18,6 +18,9 @@ public class Ticket {
     public static final int TITLE_MAX = 200;
     public static final int DESCRIPTION_MAX = 2000;
     public static final int REASON_MAX = 500;
+    public static final int CUSTOMER_NAME_MAX = 100;
+    public static final int CUSTOMER_AGE_MIN = 0;
+    public static final int CUSTOMER_AGE_MAX = 130;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,6 +28,12 @@ public class Ticket {
 
     @Column(nullable = false, length = TITLE_MAX)
     private String title;
+
+    @Column(name = "customer_name", length = CUSTOMER_NAME_MAX)
+    private String customerName;
+
+    @Column(name = "customer_age")
+    private Integer customerAge;
 
     @Column(nullable = false, length = DESCRIPTION_MAX)
     private String description;
@@ -76,6 +85,22 @@ public class Ticket {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public void setCustomerName(String customerName) {
+        this.customerName = customerName;
+    }
+
+    public Integer getCustomerAge() {
+        return customerAge;
+    }
+
+    public void setCustomerAge(Integer customerAge) {
+        this.customerAge = customerAge;
     }
 
     public String getDescription() {

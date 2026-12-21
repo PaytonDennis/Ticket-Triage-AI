@@ -42,8 +42,10 @@ public class TicketService {
         TriageResult triage = triageOrFallback(title, description);
 
         Ticket ticket = new Ticket(title, description);
+        ticket.setCustomerName(request.customerName().trim());
+        ticket.setCustomerAge(request.customerAge());
+        ticket.setPriority(request.priority());
         ticket.setCategory(triage.category());
-        ticket.setPriority(triage.priority());
         ticket.setTriageReason(triage.reason());
         return repository.save(ticket);
     }
@@ -52,6 +54,8 @@ public class TicketService {
     public Ticket update(Long id, UpdateTicketRequest request) {
         Ticket ticket = get(id);
         ticket.setTitle(request.title().trim());
+        ticket.setCustomerName(request.customerName().trim());
+        ticket.setCustomerAge(request.customerAge());
         ticket.setDescription(request.description().trim());
         ticket.setCategory(request.category());
         ticket.setPriority(request.priority());

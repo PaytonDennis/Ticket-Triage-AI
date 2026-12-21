@@ -30,29 +30,32 @@ class TicketServiceTest {
     private TicketService service;
 
     @Test
-    void createAppliesAiTriage() {
+    void createUsesCustomerPriorityAndAiCategory() {
         when(triageClient.triage("Meter shows E3", "Every strip fails"))
-                .thenReturn(new TriageResult(Category.DEVICE_MALFUNCTION, Priority.HIGH, "Device unusable."));
+                .thenReturn(new TriageResult(Category.DEVICE_MALFUNCTION, "Device unusable."));
         when(repository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));
 
-        Ticket created = service.create(new CreateTicketRequest(" Meter shows E3 ", "Every strip fails"));
+        Ticket created = service.create(new CreateTicketRequest(
+                " Meter shows E3 ", " Ada ", 72, "Every strip fails", Priority.URGENT));
 
         assertThat(created.getTitle()).isEqualTo("Meter shows E3");
+        assertThat(created.getCustomerName()).isEqualTo("Ada");
+        assertThat(created.getCustomerAge()).isEqualTo(72);
+        assertThat(created.getPriority()).isEqualTo(Priority.URGENT);
         assertThat(created.getCategory()).isEqualTo(Category.DEVICE_MALFUNCTION);
-        assertThat(created.getPriority()).isEqualTo(Priority.HIGH);
         assertThat(created.getTriageReason()).isEqualTo("Device unusable.");
         assertThat(created.getStatus()).isEqualTo(Status.OPEN);
     }
 
     @Test
-    void createFallsBackWhenAiFails() {
+    void createFallsBackWhenAiFailsAndKeepsCustomerPriority() {
         when(triageClient.triage(any(), any())).thenThrow(new TriageException("timeout"));
         when(repository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));
 
-        Ticket created = service.create(new CreateTicketRequest("Title", "Body"));
+        Ticket created = service.create(new CreateTicketRequest("Title", "Bo", 30, "Body", Priority.LOW));
 
         assertThat(created.getCategory()).isEqualTo(Category.UNCATEGORIZED);
-        assertThat(created.getPriority()).isEqualTo(Priority.MEDIUM);
+        assertThat(created.getPriority()).isEqualTo(Priority.LOW);
         assertThat(created.getTriageReason()).isEqualTo(TriageResult.FALLBACK_REASON);
     }
 
@@ -61,7 +64,7 @@ class TicketServiceTest {
         when(triageClient.triage(any(), any())).thenThrow(new IllegalStateException("bug in client"));
         when(repository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));
 
-        Ticket created = service.create(new CreateTicketRequest("Title", "Body"));
+        Ticket created = service.create(new CreateTicketRequest("Title", "Bo", 30, "Body", Priority.MEDIUM));
 
         assertThat(created.getCategory()).isEqualTo(Category.UNCATEGORIZED);
     }
@@ -81,9 +84,11 @@ class TicketServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(existing));
 
         Ticket updated = service.update(1L, new UpdateTicketRequest(
-                " New title ", "New body", Category.BILLING, Priority.URGENT, Status.IN_PROGRESS));
+                " New title ", " Ann ", 40, "New body", Category.BILLING, Priority.URGENT, Status.IN_PROGRESS));
 
         assertThat(updated.getTitle()).isEqualTo("New title");
+        assertThat(updated.getCustomerName()).isEqualTo("Ann");
+        assertThat(updated.getCustomerAge()).isEqualTo(40);
         assertThat(updated.getDescription()).isEqualTo("New body");
         assertThat(updated.getCategory()).isEqualTo(Category.BILLING);
         assertThat(updated.getPriority()).isEqualTo(Priority.URGENT);
@@ -93,13 +98,13 @@ class TicketServiceTest {
     @Test
     void updateStatusChangesOnlyStatus() {
         Ticket existing = new Ticket("Title", "Body");
-        existing.setPriority(Priority.HIGH);
+        existing.setPriority(Priority.URGENT);
         when(repository.findById(1L)).thenReturn(Optional.of(existing));
 
         Ticket updated = service.updateStatus(1L, Status.RESOLVED);
 
         assertThat(updated.getStatus()).isEqualTo(Status.RESOLVED);
-        assertThat(updated.getPriority()).isEqualTo(Priority.HIGH);
+        assertThat(updated.getPriority()).isEqualTo(Priority.URGENT);
     }
 
     @Test

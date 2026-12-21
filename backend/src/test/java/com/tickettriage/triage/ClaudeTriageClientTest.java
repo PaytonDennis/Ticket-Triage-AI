@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.anthropic.models.messages.MessageCreateParams;
 import com.tickettriage.ticket.Category;
-import com.tickettriage.ticket.Priority;
 import com.tickettriage.ticket.Ticket;
 import org.junit.jupiter.api.Test;
 
@@ -21,14 +20,14 @@ class ClaudeTriageClientTest {
     }
 
     @Test
-    void requestUsesConfiguredModelAndConstrainsOutputToOurEnums() {
+    void requestUsesConfiguredModelAndAsksOnlyForCategoryAndReason() {
         ClaudeTriageClient client = new ClaudeTriageClient("test-key", "claude-sonnet-5-5", 5);
 
         MessageCreateParams params = client.buildParams("Meter error", "Shows E3").rawParams();
         String schema = params.outputConfig().orElseThrow().format().orElseThrow().schema().toString();
 
         assertThat(params.model().asString()).isEqualTo("claude-sonnet-5-5");
-        assertThat(schema).contains("DEVICE_MALFUNCTION", "URGENT", "reason");
+        assertThat(schema).contains("DEVICE_MALFUNCTION", "reason").doesNotContain("priority");
     }
 
     @Test
@@ -43,7 +42,7 @@ class ClaudeTriageClientTest {
         String longReason = "  " + "x".repeat(Ticket.REASON_MAX + 50);
 
         TriageResult result = ClaudeTriageClient.toResult(
-                new ClaudeTriageClient.ModelOutput(Category.SHIPPING, Priority.LOW, longReason));
+                new ClaudeTriageClient.ModelOutput(Category.SHIPPING, longReason));
 
         assertThat(result.category()).isEqualTo(Category.SHIPPING);
         assertThat(result.reason()).hasSize(Ticket.REASON_MAX);
@@ -52,7 +51,7 @@ class ClaudeTriageClientTest {
     @Test
     void toResultRejectsMissingFields() {
         assertThatThrownBy(() -> ClaudeTriageClient.toResult(
-                new ClaudeTriageClient.ModelOutput(null, Priority.LOW, "why")))
+                new ClaudeTriageClient.ModelOutput(null, "why")))
                 .isInstanceOf(TriageException.class);
     }
 }

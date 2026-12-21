@@ -29,7 +29,9 @@ class TicketTriageApplicationTest {
         mvc.perform(createFrom("203.0.113.9"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.category").value("UNCATEGORIZED"))
-                .andExpect(jsonPath("$.priority").value("MEDIUM"))
+                .andExpect(jsonPath("$.priority").value("LOW"))
+                .andExpect(jsonPath("$.customerName").value("Sam"))
+                .andExpect(jsonPath("$.customerAge").value(54))
                 .andExpect(jsonPath("$.status").value("OPEN"));
         mvc.perform(createFrom("203.0.113.9")).andExpect(status().isCreated());
 
@@ -46,6 +48,6 @@ class TicketTriageApplicationTest {
                     return request;
                 })
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Order late\",\"description\":\"Ordered strips 10 days ago\"}");
+                .content("{\"title\":\"Order late\",\"customerName\":\"Sam\",\"customerAge\":54,\"description\":\"Ordered strips 10 days ago\",\"priority\":\"LOW\"}");
     }
 }

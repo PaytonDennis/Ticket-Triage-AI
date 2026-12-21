@@ -18,9 +18,9 @@ class TicketRepositoryTest {
 
     @BeforeEach
     void seed() {
-        repository.save(ticket("Charged twice", Priority.HIGH, Status.OPEN));
+        repository.save(ticket("Charged twice", Priority.URGENT, Status.OPEN));
         repository.save(ticket("Where is my order", Priority.LOW, Status.OPEN));
-        repository.save(ticket("Meter error E3", Priority.HIGH, Status.RESOLVED));
+        repository.save(ticket("Meter error E3", Priority.URGENT, Status.RESOLVED));
     }
 
     @Test
@@ -39,7 +39,7 @@ class TicketRepositoryTest {
     @Test
     void filtersByStatusAndPriority() {
         Specification<Ticket> spec = Specification.where(TicketSpecifications.hasStatus(Status.OPEN))
-                .and(TicketSpecifications.hasPriority(Priority.HIGH));
+                .and(TicketSpecifications.hasPriority(Priority.URGENT));
 
         List<Ticket> result = repository.findAll(spec);
 

@@ -43,7 +43,7 @@ class TicketControllerTest {
 
         mvc.perform(post("/api/tickets")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Charged twice\",\"description\":\"Two charges this month\"}"))
+                        .content(createBody("Charged twice", "Two charges this month")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/tickets/7"))
                 .andExpect(jsonPath("$.id").value(7))
@@ -56,7 +56,7 @@ class TicketControllerTest {
 
         mvc.perform(post("/api/tickets")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"T\",\"description\":\"D\"}"))
+                        .content(createBody("T", "D")))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "1800"))
                 .andExpect(jsonPath("$.detail").value("Too many tickets created from your network. Try again in 30 minute(s)."));
@@ -68,7 +68,7 @@ class TicketControllerTest {
     void createWithBlankTitleReturns400WithFieldError() throws Exception {
         mvc.perform(post("/api/tickets")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"  \",\"description\":\"Body\"}"))
+                        .content(createBody("  ", "Body")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.title").exists());
     }
@@ -79,9 +79,29 @@ class TicketControllerTest {
 
         mvc.perform(post("/api/tickets")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"T\",\"description\":\"" + tooLong + "\"}"))
+                        .content(createBody("T", tooLong)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.description").exists());
+    }
+
+    @Test
+    void createRequiresPriorityAndValidAge() throws Exception {
+        mvc.perform(post("/api/tickets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"T\",\"customerName\":\"Ada\",\"customerAge\":200,\"description\":\"D\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.priority").exists())
+                .andExpect(jsonPath("$.errors.customerAge").exists());
+
+        verify(service, never()).create(any());
+    }
+
+    @Test
+    void highPriorityIsRejected() throws Exception {
+        mvc.perform(post("/api/tickets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createBody("T", "D").replace("MEDIUM", "HIGH")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -101,9 +121,9 @@ class TicketControllerTest {
 
     @Test
     void listPassesFiltersToService() throws Exception {
-        when(service.list(Status.OPEN, Priority.HIGH)).thenReturn(List.of(ticket(1L, "A")));
+        when(service.list(Status.OPEN, Priority.URGENT)).thenReturn(List.of(ticket(1L, "A")));
 
-        mvc.perform(get("/api/tickets").param("status", "OPEN").param("priority", "HIGH"))
+        mvc.perform(get("/api/tickets").param("status", "OPEN").param("priority", "URGENT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
     }
@@ -127,6 +147,11 @@ class TicketControllerTest {
         mvc.perform(get("/api/tickets/1"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.detail").value("Something went wrong. Please try again."));
+    }
+
+    private static String createBody(String title, String description) {
+        return "{\"title\":\"" + title + "\",\"customerName\":\"Ada\",\"customerAge\":72,"
+                + "\"description\":\"" + description + "\",\"priority\":\"MEDIUM\"}";
     }
 
     private static Ticket ticket(Long id, String title) {

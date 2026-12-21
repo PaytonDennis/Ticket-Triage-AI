@@ -5,6 +5,8 @@ import java.time.Instant;
 public record TicketResponse(
         Long id,
         String title,
+        String customerName,
+        Integer customerAge,
         String description,
         Category category,
         Priority priority,
@@ -16,6 +18,8 @@ public record TicketResponse(
         return new TicketResponse(
                 ticket.getId(),
                 ticket.getTitle(),
+                ticket.getCustomerName(),
+                ticket.getCustomerAge(),
                 ticket.getDescription(),
                 ticket.getCategory(),
                 ticket.getPriority(),
