@@ -1,7 +1,8 @@
 # Ticket Triage AI
 
-A full-stack support-ticket tracker for a fictional home medical device company. When a ticket is
-created, Claude reads it and assigns a **category**, a **priority** and a **one-line reason**.
+A full-stack support-ticket tracker for a fictional home medical device company. The customer
+enters a title, their name and age, a description and a priority (Low, Medium or Urgent). Claude
+reads the ticket and assigns a **category** and a **one-line reason**.
 Support agents then filter, review and work the tickets in a React UI.
 
 **Live demo:** https://ticket-triage-ai-phi.vercel.app
@@ -29,8 +30,8 @@ flowchart LR
     L -->|on ticket create| AI[Claude API<br/>structured output]
 ```
 
-Creating a ticket: the request is validated → the per-IP rate limit is checked → Claude triages
-the ticket → the ticket is saved with its category, priority and reason. Every other endpoint is
+Creating a ticket: the request is validated → the per-IP rate limit is checked → Claude assigns
+the category → the ticket is saved with the customer's priority and Claude's category and reason. Every other endpoint is
 plain CRUD and never calls the AI.
 
 ## Decisions I made
@@ -38,7 +39,8 @@ plain CRUD and never calls the AI.
 | Decision | Why |
 |---|---|
 | **Spring Boot + Java 17, layered as Entity → Repository → Service → Controller** | A standard, well-understood structure. Each layer has one job, so it is easy to test and easy for a reviewer to follow. |
-| **Triage happens when a ticket is created, and a failed AI call never blocks creation** | Triage adds value but isn't essential. If Claude is down, slow or returns bad output, the ticket is still saved as **Uncategorized / Medium** and a human can fix it. |
+| **Triage happens when a ticket is created, and a failed AI call never blocks creation** | Triage adds value but isn't essential. If Claude is down, slow or returns bad output, the ticket is still saved as **Uncategorized** and a human can fix it. |
+| **The customer sets the priority (Low / Medium / Urgent); Claude only assigns the category** | In live testing Claude marked ordinary symptom tickets (e.g. a stomach ache after spicy food) as Urgent. The customer knows how urgent their problem is; categorising is where the AI adds value. High was dropped to keep the choice simple, and existing High tickets were moved to Urgent. |
 | **The AI sits behind its own client interface** | The service can be unit-tested with the AI mocked, and the model or provider can change without touching business logic. |
 | **Postgres (Neon) in production, H2 for tests** | A real relational database with a free serverless tier; tests run in memory with no setup. |
 | **Secrets only from environment variables, never in git** | The API key and DB password are passed to AWS as `NoEcho` parameters from a gitignored file, not saved in `samconfig.toml`. |
@@ -74,14 +76,14 @@ Within those constraints, the agent made lower-level choices. These are the ones
 |---|---|---|
 | `GET` | `/api/tickets?status=&priority=` | List tickets, newest first; both filters optional |
 | `GET` | `/api/tickets/{id}` | One ticket |
-| `POST` | `/api/tickets` | Create `{title, description}`; the AI assigns category and priority. Max 5 per IP per hour |
+| `POST` | `/api/tickets` | Create `{title, customerName, customerAge, description, priority}`; the AI assigns the category. Max 5 per IP per hour |
 | `PUT` | `/api/tickets/{id}` | Full update (lets an agent override the AI's triage) |
 | `PATCH` | `/api/tickets/{id}/status` | Change status `{status}` |
 | `DELETE` | `/api/tickets/{id}` | Delete |
 | `GET` | `/api/health` | Health check |
 
 Categories: `BILLING`, `DEVICE_MALFUNCTION`, `ACCOUNT_ACCESS`, `SHIPPING`, `GENERAL_INQUIRY`,
-`UNCATEGORIZED`. Priorities: `LOW`, `MEDIUM`, `HIGH`, `URGENT`. Statuses: `OPEN`,
+`UNCATEGORIZED`. Priorities: `LOW`, `MEDIUM`, `URGENT`. Statuses: `OPEN`,
 `IN_PROGRESS`, `RESOLVED`, `CLOSED`.
 
 ## Run it locally
@@ -144,8 +146,8 @@ The frontend calls `http://localhost:8080` by default. Set `VITE_API_URL` in
 ## Tests
 
 ```bash
-cd backend && ./mvnw test    # 31 tests: JUnit 5 + Mockito, H2 in-memory database
-cd frontend && npm test      # 17 tests: Vitest + React Testing Library
+cd backend && ./mvnw test    # 33 tests: JUnit 5 + Mockito, H2 in-memory database
+cd frontend && npm test      # 19 tests: Vitest + React Testing Library
 ```
 
 The backend tests cover the service layer (with the AI mocked), the HTTP contract and error

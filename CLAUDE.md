@@ -1,8 +1,8 @@
 # Ticket Triage AI
 
-Support-ticket tracker for a fictional home medical device company. When a ticket is created,
-Claude assigns a category, a priority and a one-line reason. If the AI call fails, the ticket is
-saved as UNCATEGORIZED / MEDIUM instead. All data is fictional.
+Support-ticket tracker for a fictional home medical device company. The customer enters a title,
+name, age, description and priority (LOW, MEDIUM or URGENT; there is no HIGH). Claude assigns only
+the category and a one-line reason; if the AI call fails, the category is UNCATEGORIZED. All data is fictional.
 
 Live: frontend https://ticket-triage-ai-phi.vercel.app, backend
 https://qbg4ohsk5e.execute-api.us-east-2.amazonaws.com (`/api/health`).
