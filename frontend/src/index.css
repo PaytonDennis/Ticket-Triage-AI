@@ -215,6 +215,16 @@ button.secondary {
   gap: 4px;
 }
 
+.demo-note {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .field-row {
   display: flex;
   gap: 12px;

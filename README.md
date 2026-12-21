@@ -147,7 +147,7 @@ The frontend calls `http://localhost:8080` by default. Set `VITE_API_URL` in
 
 ```bash
 cd backend && ./mvnw test    # 33 tests: JUnit 5 + Mockito, H2 in-memory database
-cd frontend && npm test      # 19 tests: Vitest + React Testing Library
+cd frontend && npm test      # 20 tests: Vitest + React Testing Library
 ```
 
 The backend tests cover the service layer (with the AI mocked), the HTTP contract and error

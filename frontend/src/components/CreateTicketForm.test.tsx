@@ -26,6 +26,12 @@ describe('CreateTicketForm', () => {
     expect(onCreate).not.toHaveBeenCalled()
   })
 
+  it('warns visitors not to enter real personal info', () => {
+    render(<CreateTicketForm onCreate={vi.fn()} />)
+
+    expect(screen.getByText(/Demo only — don't enter real personal info/)).toBeInTheDocument()
+  })
+
   it('offers only Low, Medium and Urgent priorities', () => {
     render(<CreateTicketForm onCreate={vi.fn()} />)
 

@@ -89,6 +89,7 @@ function CreateTicketForm({ onCreate, onCancel }: CreateTicketFormProps) {
   return (
     <form className="create-form" onSubmit={handleSubmit} noValidate>
       <h2>New ticket</h2>
+      <p className="demo-note">Demo only — don't enter real personal info. All tickets are public.</p>
 
       <div className="field">
         <label htmlFor="ticket-title">Title</label>
