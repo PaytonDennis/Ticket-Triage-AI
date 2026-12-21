@@ -4,8 +4,9 @@ A full-stack support-ticket tracker for a fictional home medical device company.
 created, Claude reads it and assigns a **category**, a **priority** and a **one-line reason**.
 Support agents then filter, review and work the tickets in a React UI.
 
-**Status:** work in progress. The code is complete and tested; it has not been deployed yet
-(see [What's left](#whats-left)).
+**Live demo:** https://ticket-triage-ai-phi.vercel.app
+
+**Status:** work in progress. The app is deployed and working; see [What's left](#whats-left).
 
 ## How this project was built
 
@@ -93,7 +94,9 @@ without one, every ticket gets the fallback triage.
 ```bash
 cd backend
 
-# Option A: in-memory H2 database, no Docker needed
+# Option A: in-memory H2 database, no Docker needed (data is lost on restart)
+SPRING_DATASOURCE_URL='jdbc:h2:mem:tickets;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH' \
+SPRING_DATASOURCE_USERNAME=sa SPRING_DATASOURCE_PASSWORD= \
 ./mvnw spring-boot:run -Dspring-boot.run.useTestClasspath=true
 
 # Option B: real Postgres in Docker
@@ -101,8 +104,18 @@ docker compose up -d
 ./mvnw spring-boot:run
 ```
 
-On Windows use `mvnw.cmd`. To enable real AI triage, set `ANTHROPIC_API_KEY` in the shell
-before starting the backend (each ticket costs a fraction of a cent).
+Option A in PowerShell:
+
+```powershell
+$env:SPRING_DATASOURCE_URL = 'jdbc:h2:mem:tickets;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH'
+$env:SPRING_DATASOURCE_USERNAME = 'sa'
+$env:SPRING_DATASOURCE_PASSWORD = ''
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.useTestClasspath=true"
+```
+
+`useTestClasspath` adds the H2 driver, which is otherwise only a test dependency. To enable real
+AI triage, set `ANTHROPIC_API_KEY` in the shell before starting the backend (each ticket costs
+a fraction of a cent).
 
 **Frontend** (http://localhost:5173):
 
@@ -145,13 +158,14 @@ API mocked. No test calls the real Claude API.
 
 ## What's left
 
-- [ ] **Run one real triage call locally** and review the category, priority, reason and token
-      cost before deploying.
-- [ ] **Deploy the backend** to AWS Lambda in us-east-2 with a Neon Postgres database, using
+- [x] **Run one real triage call locally** and review the category, priority, reason and token
+      cost before deploying (result: `DEVICE_MALFUNCTION` / `URGENT`, 900 input and 86 output
+      tokens, about $0.00013).
+- [x] **Deploy the backend** to AWS Lambda in us-east-2 with a Neon Postgres database, using
       `backend/deploy.sh` (secrets come from the gitignored `backend/deploy.env`).
-- [ ] **Deploy the frontend** to Vercel with `VITE_API_URL` set to the API URL, then allow the
+- [x] **Deploy the frontend** to Vercel with `VITE_API_URL` set to the API URL, then allow the
       Vercel URL in `CORS_ALLOWED_ORIGINS` and redeploy the backend.
-- [ ] **Add the live demo link** to this README.
+- [x] **Add the live demo link** to this README.
 
 
 ## Repository layout
