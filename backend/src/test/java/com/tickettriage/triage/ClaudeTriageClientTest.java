@@ -27,7 +27,17 @@ class ClaudeTriageClientTest {
         String schema = params.outputConfig().orElseThrow().format().orElseThrow().schema().toString();
 
         assertThat(params.model().asString()).isEqualTo("claude-sonnet-5-5");
-        assertThat(schema).contains("DEVICE_MALFUNCTION", "reason").doesNotContain("priority");
+        assertThat(schema).contains("POSSIBLE_EMERGENCY", "GENERAL_TREATMENT", "DEVICE_PROBLEM", "reason").doesNotContain("priority");
+    }
+
+    @Test
+    void promptDescribesEveryCategoryAndPutsEmergenciesFirst() {
+        for (Category category : Category.values()) {
+            assertThat(ClaudeTriageClient.SYSTEM_PROMPT).contains(category.name());
+        }
+        assertThat(ClaudeTriageClient.SYSTEM_PROMPT)
+                .contains("a cold")
+                .contains("choose POSSIBLE_EMERGENCY, even if another category also fits");
     }
 
     @Test
@@ -42,9 +52,9 @@ class ClaudeTriageClientTest {
         String longReason = "  " + "x".repeat(Ticket.REASON_MAX + 50);
 
         TriageResult result = ClaudeTriageClient.toResult(
-                new ClaudeTriageClient.ModelOutput(Category.SHIPPING, longReason));
+                new ClaudeTriageClient.ModelOutput(Category.APPOINTMENTS_FOLLOW_UP, longReason));
 
-        assertThat(result.category()).isEqualTo(Category.SHIPPING);
+        assertThat(result.category()).isEqualTo(Category.APPOINTMENTS_FOLLOW_UP);
         assertThat(result.reason()).hasSize(Ticket.REASON_MAX);
     }
 

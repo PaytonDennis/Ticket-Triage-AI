@@ -32,7 +32,7 @@ class TicketServiceTest {
     @Test
     void createUsesCustomerPriorityAndAiCategory() {
         when(triageClient.triage("Meter shows E3", "Every strip fails"))
-                .thenReturn(new TriageResult(Category.DEVICE_MALFUNCTION, "Device unusable."));
+                .thenReturn(new TriageResult(Category.DEVICE_PROBLEM, "Device unusable."));
         when(repository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));
 
         Ticket created = service.create(new CreateTicketRequest(
@@ -42,7 +42,7 @@ class TicketServiceTest {
         assertThat(created.getCustomerName()).isEqualTo("Ada");
         assertThat(created.getCustomerAge()).isEqualTo(72);
         assertThat(created.getPriority()).isEqualTo(Priority.URGENT);
-        assertThat(created.getCategory()).isEqualTo(Category.DEVICE_MALFUNCTION);
+        assertThat(created.getCategory()).isEqualTo(Category.DEVICE_PROBLEM);
         assertThat(created.getTriageReason()).isEqualTo("Device unusable.");
         assertThat(created.getStatus()).isEqualTo(Status.OPEN);
     }
@@ -84,13 +84,13 @@ class TicketServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(existing));
 
         Ticket updated = service.update(1L, new UpdateTicketRequest(
-                " New title ", " Ann ", 40, "New body", Category.BILLING, Priority.URGENT, Status.IN_PROGRESS));
+                " New title ", " Ann ", 40, "New body", Category.BILLING_INSURANCE, Priority.URGENT, Status.IN_PROGRESS));
 
         assertThat(updated.getTitle()).isEqualTo("New title");
         assertThat(updated.getCustomerName()).isEqualTo("Ann");
         assertThat(updated.getCustomerAge()).isEqualTo(40);
         assertThat(updated.getDescription()).isEqualTo("New body");
-        assertThat(updated.getCategory()).isEqualTo(Category.BILLING);
+        assertThat(updated.getCategory()).isEqualTo(Category.BILLING_INSURANCE);
         assertThat(updated.getPriority()).isEqualTo(Priority.URGENT);
         assertThat(updated.getStatus()).isEqualTo(Status.IN_PROGRESS);
     }

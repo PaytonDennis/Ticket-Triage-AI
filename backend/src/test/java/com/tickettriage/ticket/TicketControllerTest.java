@@ -156,7 +156,7 @@ class TicketControllerTest {
 
     private static Ticket ticket(Long id, String title) {
         Ticket ticket = new Ticket(title, "Fictional description");
-        ticket.setCategory(Category.BILLING);
+        ticket.setCategory(Category.BILLING_INSURANCE);
         ticket.setPriority(Priority.MEDIUM);
         ReflectionTestUtils.setField(ticket, "id", id);
         return ticket;

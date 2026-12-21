@@ -1,0 +1,3 @@
+UPDATE tickets SET category = 'DEVICE_PROBLEM' WHERE category = 'DEVICE_MALFUNCTION';
+UPDATE tickets SET category = 'BILLING_INSURANCE' WHERE category = 'BILLING';
+UPDATE tickets SET category = 'UNCATEGORIZED' WHERE category IN ('ACCOUNT_ACCESS', 'SHIPPING', 'GENERAL_INQUIRY');

@@ -26,7 +26,7 @@ class TicketRepositoryTest {
     @Test
     void savesCreatedAtAndDefaultStatus() {
         Ticket ticket = new Ticket("New", "Body");
-        ticket.setCategory(Category.GENERAL_INQUIRY);
+        ticket.setCategory(Category.GENERAL_TREATMENT);
         ticket.setPriority(Priority.MEDIUM);
 
         Ticket saved = repository.saveAndFlush(ticket);
@@ -56,7 +56,7 @@ class TicketRepositoryTest {
 
     private static Ticket ticket(String title, Priority priority, Status status) {
         Ticket ticket = new Ticket(title, "Fictional description");
-        ticket.setCategory(Category.GENERAL_INQUIRY);
+        ticket.setCategory(Category.GENERAL_TREATMENT);
         ticket.setPriority(priority);
         ticket.setStatus(status);
         return ticket;
