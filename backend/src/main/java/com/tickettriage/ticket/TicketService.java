@@ -46,6 +46,7 @@ public class TicketService {
         ticket.setCustomerAge(request.customerAge());
         ticket.setPriority(request.priority());
         ticket.setCategory(triage.category());
+        ticket.setSummary(triage.summary());
         ticket.setTriageReason(triage.reason());
         return repository.save(ticket);
     }
@@ -56,7 +57,11 @@ public class TicketService {
         ticket.setTitle(request.title().trim());
         ticket.setCustomerName(request.customerName().trim());
         ticket.setCustomerAge(request.customerAge());
-        ticket.setDescription(request.description().trim());
+        String description = request.description().trim();
+        if (!description.equals(ticket.getDescription())) {
+            ticket.setSummary(null);
+        }
+        ticket.setDescription(description);
         ticket.setCategory(request.category());
         ticket.setPriority(request.priority());
         ticket.setStatus(request.status());

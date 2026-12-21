@@ -32,7 +32,7 @@ class TicketServiceTest {
     @Test
     void createUsesCustomerPriorityAndAiCategory() {
         when(triageClient.triage("Meter shows E3", "Every strip fails"))
-                .thenReturn(new TriageResult(Category.DEVICE_PROBLEM, "Device unusable."));
+                .thenReturn(new TriageResult(Category.DEVICE_PROBLEM, "Meter rejects every test strip.", "Device unusable."));
         when(repository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));
 
         Ticket created = service.create(new CreateTicketRequest(
@@ -43,6 +43,7 @@ class TicketServiceTest {
         assertThat(created.getCustomerAge()).isEqualTo(72);
         assertThat(created.getPriority()).isEqualTo(Priority.URGENT);
         assertThat(created.getCategory()).isEqualTo(Category.DEVICE_PROBLEM);
+        assertThat(created.getSummary()).isEqualTo("Meter rejects every test strip.");
         assertThat(created.getTriageReason()).isEqualTo("Device unusable.");
         assertThat(created.getStatus()).isEqualTo(Status.OPEN);
     }
@@ -56,6 +57,7 @@ class TicketServiceTest {
 
         assertThat(created.getCategory()).isEqualTo(Category.UNCATEGORIZED);
         assertThat(created.getPriority()).isEqualTo(Priority.LOW);
+        assertThat(created.getSummary()).isNull();
         assertThat(created.getTriageReason()).isEqualTo(TriageResult.FALLBACK_REASON);
     }
 
@@ -93,6 +95,30 @@ class TicketServiceTest {
         assertThat(updated.getCategory()).isEqualTo(Category.BILLING_INSURANCE);
         assertThat(updated.getPriority()).isEqualTo(Priority.URGENT);
         assertThat(updated.getStatus()).isEqualTo(Status.IN_PROGRESS);
+    }
+
+    @Test
+    void updateClearsSummaryWhenDescriptionChanges() {
+        Ticket existing = new Ticket("Title", "Old body");
+        existing.setSummary("Old summary.");
+        when(repository.findById(1L)).thenReturn(Optional.of(existing));
+
+        Ticket updated = service.update(1L, new UpdateTicketRequest(
+                "Title", "Ann", 40, "New body", Category.GENERAL_TREATMENT, Priority.LOW, Status.OPEN));
+
+        assertThat(updated.getSummary()).isNull();
+    }
+
+    @Test
+    void updateKeepsSummaryWhenDescriptionIsUnchanged() {
+        Ticket existing = new Ticket("Title", "Same body");
+        existing.setSummary("Kept summary.");
+        when(repository.findById(1L)).thenReturn(Optional.of(existing));
+
+        Ticket updated = service.update(1L, new UpdateTicketRequest(
+                "New title", "Ann", 40, " Same body ", Category.GENERAL_TREATMENT, Priority.LOW, Status.OPEN));
+
+        assertThat(updated.getSummary()).isEqualTo("Kept summary.");
     }
 
     @Test

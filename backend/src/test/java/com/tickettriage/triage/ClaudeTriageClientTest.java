@@ -27,7 +27,7 @@ class ClaudeTriageClientTest {
         String schema = params.outputConfig().orElseThrow().format().orElseThrow().schema().toString();
 
         assertThat(params.model().asString()).isEqualTo("claude-sonnet-5-5");
-        assertThat(schema).contains("POSSIBLE_EMERGENCY", "GENERAL_TREATMENT", "DEVICE_PROBLEM", "reason").doesNotContain("priority");
+        assertThat(schema).contains("POSSIBLE_EMERGENCY", "GENERAL_TREATMENT", "DEVICE_PROBLEM", "summary", "reason").doesNotContain("priority");
     }
 
     @Test
@@ -52,16 +52,25 @@ class ClaudeTriageClientTest {
         String longReason = "  " + "x".repeat(Ticket.REASON_MAX + 50);
 
         TriageResult result = ClaudeTriageClient.toResult(
-                new ClaudeTriageClient.ModelOutput(Category.APPOINTMENTS_FOLLOW_UP, longReason));
+                new ClaudeTriageClient.ModelOutput(Category.APPOINTMENTS_FOLLOW_UP, "  Wants to move an appointment.  ", longReason));
 
         assertThat(result.category()).isEqualTo(Category.APPOINTMENTS_FOLLOW_UP);
+        assertThat(result.summary()).isEqualTo("Wants to move an appointment.");
         assertThat(result.reason()).hasSize(Ticket.REASON_MAX);
+    }
+
+    @Test
+    void toResultTreatsBlankSummaryAsMissing() {
+        TriageResult result = ClaudeTriageClient.toResult(
+                new ClaudeTriageClient.ModelOutput(Category.DEVICE_PROBLEM, "   ", "Device fault."));
+
+        assertThat(result.summary()).isNull();
     }
 
     @Test
     void toResultRejectsMissingFields() {
         assertThatThrownBy(() -> ClaudeTriageClient.toResult(
-                new ClaudeTriageClient.ModelOutput(null, "why")))
+                new ClaudeTriageClient.ModelOutput(null, "summary", "why")))
                 .isInstanceOf(TriageException.class);
     }
 }

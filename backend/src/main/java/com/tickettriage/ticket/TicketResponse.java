@@ -11,6 +11,7 @@ public record TicketResponse(
         Category category,
         Priority priority,
         Status status,
+        String summary,
         String triageReason,
         Instant createdAt) {
 
@@ -24,6 +25,7 @@ public record TicketResponse(
                 ticket.getCategory(),
                 ticket.getPriority(),
                 ticket.getStatus(),
+                ticket.getSummary(),
                 ticket.getTriageReason(),
                 ticket.getCreatedAt());
     }

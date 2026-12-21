@@ -21,6 +21,7 @@ public class Ticket {
     public static final int CUSTOMER_NAME_MAX = 100;
     public static final int CUSTOMER_AGE_MIN = 0;
     public static final int CUSTOMER_AGE_MAX = 130;
+    public static final int SUMMARY_MAX = 300;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -49,6 +50,9 @@ public class Ticket {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private Status status;
+
+    @Column(length = SUMMARY_MAX)
+    private String summary;
 
     @Column(name = "triage_reason", length = REASON_MAX)
     private String triageReason;
@@ -133,6 +137,14 @@ public class Ticket {
 
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
+    public void setSummary(String summary) {
+        this.summary = summary;
     }
 
     public String getTriageReason() {
