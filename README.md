@@ -25,13 +25,7 @@ tickets in a React UI.
 ## How this project was built
 
 This project is an exercise in **architecture by a human, implementation by an AI**. I made the
-architectural decisions: the stack, the layering, how the AI call behaves, how data and secrets
-are handled, how it is tested and deployed, and what protection the paid AI call needs. An AI
-coding agent (Claude Code) wrote the code to that spec, and checked in with me before anything
-that cost money or rewrote history.
-
-The point was to practise the part of engineering that sits above the code: deciding what to
-build and why, setting constraints, and reviewing the result.
+architectural decisions: the stack, the layering, how the AI call behaves, how data is handled, how it is tested and deployed, and what protection the paid AI call needs.
 
 ## Architecture
 
