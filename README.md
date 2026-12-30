@@ -34,11 +34,17 @@ flowchart LR
     UI[React + TypeScript<br/>Vercel] -->|HTTPS JSON| GW[API Gateway<br/>HTTP API]
     GW --> L[Spring Boot on AWS Lambda<br/>SnapStart]
     L -->|JPA / Flyway| DB[(Postgres on Neon)]
-    L -->|on ticket create| AI[Claude API<br/>structured output]
+    L -->|on ticket create<br/>HTTP + shared secret| T[Triage service<br/>Node.js on AWS Lambda]
+    T -->|structured output| AI[Claude API]
 ```
 
-Creating a ticket: the request is validated → the per-IP rate limit is checked → Claude assigns
-the category and writes a summary → the ticket is saved with the customer's priority, its original description, and Claude's category, summary and reason. Every other endpoint is
+The app is two services. The **ticket API** (Spring Boot) owns tickets, the database and the
+rate limit. The **triage service** (Node.js, `triage-service/`) owns the AI call: it is the only
+part that holds the Claude API key, and it exposes one endpoint, `POST /triage`, which takes a
+title and description and returns `{category, summary, reason}`.
+
+Creating a ticket: the request is validated → the per-IP rate limit is checked → the ticket API
+calls the triage service, which asks Claude for the category and a summary → the ticket is saved with the customer's priority, its original description, and Claude's category, summary and reason. Every other endpoint is
 plain CRUD and never calls the AI.
 
 ## Decisions I made
@@ -51,7 +57,8 @@ plain CRUD and never calls the AI.
 | **Health triage categories, not support-team routing** | Tickets are mostly health questions, so the categories describe the kind of health issue. Claude's instructions give examples for each category plus tie-break rules: any sign of a possible emergency wins, a symptom linked to a device is a device-related symptom, and treating a familiar minor illness (like a cold) is general treatment rather than a symptom report. |
 | **Possible emergencies show "Call 911 now", but keep the customer's priority** | The banner appears as soon as the ticket is created, so the customer isn't left waiting on a queue. The priority stays the customer's choice, in line with the decision above. |
 | **The ticket list shows an AI summary; the ticket keeps the original description** | Long descriptions made the list hard to scan. Claude writes a one-sentence summary in the same call that picks the category, so it adds a few output tokens but no extra request. The full description is never changed, so agents always see exactly what the customer wrote. If the AI call fails, or a description is edited later (edits never call Claude), the card shows the first 120 characters of the description instead. |
-| **The AI sits behind its own client interface** | The service can be unit-tested with the AI mocked, and the model or provider can change without touching business logic. |
+| **The AI call is its own microservice; everything else stays one service** | The AI call is the one part with different needs: it is paid, slow and can fail, it has its own secret, and it could be scaled, rate-limited or rewritten on its own. Splitting only that part gives a real service boundary without spreading simple CRUD across services. If the triage service is down, tickets are still saved as Uncategorized. |
+| **The AI sits behind its own client interface** | The service can be unit-tested with the AI mocked, and the triage service, model or provider can change without touching business logic. |
 | **Postgres (Neon) in production, H2 for tests** | A real relational database with a free serverless tier; tests run in memory with no setup. |
 | **Secrets only from environment variables, never in git** | The API key and DB password are passed to AWS as `NoEcho` parameters from a gitignored file, not saved in `samconfig.toml`. |
 | **React + TypeScript frontend, reusing my existing `TicketCard` component** | Typed API data end-to-end, and continuity with earlier work. |
@@ -72,7 +79,16 @@ Within those constraints, the agent made lower-level choices. These are the ones
   no fragile text parsing. The prompt tells the model to ignore instructions inside the ticket.
 - **Ticket creation does not hold a database transaction during the AI call**, so a slow model
   doesn't tie up a database connection.
-- **Timeouts fit API Gateway's 29-second limit:** 12 seconds per AI call with one retry.
+- **Service-to-service calls are authenticated with a shared secret.** The triage service runs
+  behind a Lambda function URL and rejects any request without the right `X-Triage-Secret`
+  header (compared in constant time). Each call carries an `X-Request-Id` that both services
+  log, so one ticket can be traced across them.
+- **A shared contract file** (`contracts/triage.json`) holds an example request and response.
+  The tests in both services check it, so the two sides can't drift apart.
+- **The ticket API has no Anthropic dependency.** It calls the triage service with the JDK's
+  built-in HTTP client.
+- **Timeouts fit API Gateway's 29-second limit:** the ticket API waits up to 20 seconds for the
+  triage service, and the triage service gives Claude 8 seconds per attempt with one retry.
 - **Flyway owns the schema**; Hibernate only checks that the entities match it.
 - **Errors use RFC 7807 problem details:** `400` with per-field messages, `404`, `429` with
   `Retry-After`, and a generic `500` that never exposes stack traces.
@@ -126,9 +142,20 @@ $env:SPRING_DATASOURCE_PASSWORD = ''
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.useTestClasspath=true"
 ```
 
-`useTestClasspath` adds the H2 driver, which is otherwise only a test dependency. To enable real
-AI triage, set `ANTHROPIC_API_KEY` in the shell before starting the backend (each ticket costs
-a fraction of a cent).
+`useTestClasspath` adds the H2 driver, which is otherwise only a test dependency. Without the
+triage service, every ticket gets the fallback triage.
+
+**Triage service** (http://localhost:8081), for real AI triage (each ticket costs a fraction of a
+cent):
+
+```bash
+cd triage-service
+npm install
+ANTHROPIC_API_KEY=... TRIAGE_SHARED_SECRET=any-local-secret npm start
+```
+
+Then start the backend with `TRIAGE_SERVICE_URL=http://localhost:8081` and the same
+`TRIAGE_SHARED_SECRET`.
 
 **Frontend** (http://localhost:5173):
 
@@ -147,9 +174,12 @@ The frontend calls `http://localhost:8080` by default. Set `VITE_API_URL` in
 |---|---|---|
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5432/tickets` | Postgres JDBC URL |
 | `SPRING_DATASOURCE_USERNAME` / `_PASSWORD` | `tickets` / `tickets` | Database credentials (local dev only) |
-| `ANTHROPIC_API_KEY` | _(empty: fallback triage)_ | Claude API key |
-| `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Model used for triage |
-| `ANTHROPIC_TIMEOUT_SECONDS` | `15` | Timeout for each AI call |
+| `TRIAGE_SERVICE_URL` | _(empty: fallback triage)_ | Base URL of the triage service |
+| `TRIAGE_SHARED_SECRET` | _(empty)_ | Secret both services share (backend and triage service) |
+| `TRIAGE_TIMEOUT_SECONDS` | `20` | How long the backend waits for the triage service |
+| `ANTHROPIC_API_KEY` (triage service) | _(empty: returns 503)_ | Claude API key |
+| `ANTHROPIC_MODEL` (triage service) | `claude-haiku-5-5` | Model used for triage |
+| `PORT` (triage service, local only) | `8081` | Local port |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Frontend origins allowed to call the API |
 | `TICKETS_PER_HOUR_PER_IP` | `5` | Ticket creations allowed per client IP per hour |
 | `VITE_API_URL` (frontend) | `http://localhost:8080` | Backend base URL |
@@ -157,13 +187,16 @@ The frontend calls `http://localhost:8080` by default. Set `VITE_API_URL` in
 ## Tests
 
 ```bash
-cd backend && ./mvnw test    # 37 tests: JUnit 5 + Mockito, H2 in-memory database
-cd frontend && npm test      # 28 tests: Vitest + React Testing Library
+cd backend && ./mvnw test         # 36 tests: JUnit 5 + Mockito, H2 in-memory database
+cd triage-service && npm test     # 17 tests: Node's built-in test runner, Claude client faked
+cd frontend && npm test           # 28 tests: Vitest + React Testing Library
 ```
 
 The backend tests cover the service layer (with the AI mocked), the HTTP contract and error
-bodies, the database schema, the rate limiter (with a controllable clock) and a full-stack
-create with no API key. The frontend tests cover each component and the main app flow with the
+bodies, the database schema, the rate limiter (with a controllable clock), the triage-service
+client against a fake HTTP server (contract, errors, timeout) and a full-stack create with no
+triage service. The triage-service tests cover input validation, the shared secret, bad AI
+output and the contract file. The frontend tests cover each component and the main app flow with the
 API mocked. No test calls the real Claude API.
 
 > **Windows:** if Vitest fails with *"failed to find the current suite"*, your terminal path has
@@ -172,8 +205,10 @@ API mocked. No test calls the real Claude API.
 ## Repository layout
 
 ```
-backend/    Spring Boot API (Maven), SAM template, deploy script, docker-compose for local Postgres
-frontend/   React + TypeScript + Vite app
+backend/          Spring Boot API (Maven), SAM template, deploy script, docker-compose for local Postgres
+triage-service/   Node.js triage microservice (calls Claude)
+contracts/        Example triage request and response shared by both services' tests
+frontend/         React + TypeScript + Vite app
 ```
 
 *All tickets and customer data in this project are fictional.*
