@@ -12,10 +12,10 @@ spring:
   flyway:
     enabled: true
 
-anthropic:
-  api-key: ${ANTHROPIC_API_KEY:}
-  model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
-  timeout-seconds: ${ANTHROPIC_TIMEOUT_SECONDS:15}
+triage:
+  service-url: ${TRIAGE_SERVICE_URL:}
+  shared-secret: ${TRIAGE_SHARED_SECRET:}
+  timeout-seconds: ${TRIAGE_TIMEOUT_SECONDS:20}
 
 app:
   cors:

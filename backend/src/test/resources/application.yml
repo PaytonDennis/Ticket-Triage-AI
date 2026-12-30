@@ -8,9 +8,9 @@ spring:
       ddl-auto: validate
     open-in-view: false
 
-anthropic:
-  api-key: ""
-  model: claude-haiku-5-5
+triage:
+  service-url: ""
+  shared-secret: ""
   timeout-seconds: 5
 
 app:

@@ -18,7 +18,6 @@
 
     <properties>
         <java.version>17</java.version>
-        <anthropic.version>3.21.0</anthropic.version>
         <aws-serverless-container.version>2.1.8</aws-serverless-container.version>
     </properties>
 
@@ -48,12 +47,6 @@
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.anthropic</groupId>
-            <artifactId>anthropic-java</artifactId>
-            <version>${anthropic.version}</version>
         </dependency>
 
         <dependency>

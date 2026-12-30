@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Ticket Triage AI backend - Spring Boot on AWS Lambda (SnapStart), Neon Postgres, Claude API
+Description: Ticket Triage AI - ticket API (Spring Boot on Lambda with SnapStart, Neon Postgres) and triage service (Node.js Lambda calling the Claude API)
 
 Parameters:
   DbUrl:
@@ -17,6 +17,10 @@ Parameters:
   AnthropicModel:
     Type: String
     Default: claude-haiku-5-5
+  TriageSharedSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
   CorsAllowedOrigins:
     Type: String
     Description: Comma-separated frontend origins, e.g. https://ticket-triage-ai.vercel.app
@@ -48,9 +52,9 @@ Resources:
           SPRING_DATASOURCE_PASSWORD: !Ref DbPassword
           SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '2'
           SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: '0'
-          ANTHROPIC_API_KEY: !Ref AnthropicApiKey
-          ANTHROPIC_MODEL: !Ref AnthropicModel
-          ANTHROPIC_TIMEOUT_SECONDS: '12'
+          TRIAGE_SERVICE_URL: !GetAtt TriageFunctionUrl.FunctionUrl
+          TRIAGE_SHARED_SECRET: !Ref TriageSharedSecret
+          TRIAGE_TIMEOUT_SECONDS: '20'
           TICKETS_PER_HOUR_PER_IP: '5'
           CORS_ALLOWED_ORIGINS: !Ref CorsAllowedOrigins
       Events:
@@ -61,7 +65,26 @@ Resources:
             PayloadFormatVersion: '1.0'
             TimeoutInMillis: 29000
 
+  TriageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handler.handler
+      Runtime: nodejs22.x
+      CodeUri: ../triage-service/
+      MemorySize: 256
+      Timeout: 20
+      FunctionUrlConfig:
+        AuthType: NONE
+      Environment:
+        Variables:
+          ANTHROPIC_API_KEY: !Ref AnthropicApiKey
+          ANTHROPIC_MODEL: !Ref AnthropicModel
+          TRIAGE_SHARED_SECRET: !Ref TriageSharedSecret
+
 Outputs:
   ApiUrl:
     Description: Base URL of the backend (try <ApiUrl>/api/health)
     Value: !Sub 'https://${TicketApi}.execute-api.${AWS::Region}.amazonaws.com'
+  TriageUrl:
+    Description: Base URL of the triage service (POST <TriageUrl>triage with the X-Triage-Secret header)
+    Value: !GetAtt TriageFunctionUrl.FunctionUrl
