@@ -1,0 +1,11 @@
+{
+  "request": {
+    "title": "Mask rash",
+    "description": "My CPAP mask has left a red, itchy rash on my nose for three days."
+  },
+  "response": {
+    "category": "DEVICE_RELATED_SYMPTOM",
+    "summary": "Red, itchy rash on the nose from a CPAP mask for three days.",
+    "reason": "A skin reaction linked to using the CPAP mask."
+  }
+}
