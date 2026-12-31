@@ -1,6 +1,6 @@
 # Ticket Triage AI
 
-A full-stack support-ticket tracker for a fictional home medical device company. The customer
+A full-stack support-ticket tracker for a fictional home medical clinic. The customer
 enters a title, their name and age, a description and a priority (Low, Medium or Urgent). Claude
 reads the ticket and assigns a health triage **category**, writes a **one-sentence summary** of
 the description for the ticket list, and gives a **one-line reason** for the category. The ticket
